@@ -171,8 +171,8 @@
                 <!-- Tombol Pengaturan API Key -->
                 <button id="openSettingsBtn" class="flex items-center gap-2 px-3 py-2 rounded-lg text-sm font-medium bg-slate-100 hover:bg-slate-200 dark:bg-slate-700 dark:hover:bg-slate-600 transition-colors">
                     <i data-lucide="key-round" class="w-4 h-4"></i>
-                    <span class="hidden sm:inline">API Key</span>
-                    <span id="apiStatusDot" class="w-2 h-2 rounded-full bg-rose-500" title="API Key belum diatur"></span>
+                    <span class="hidden sm:inline">Server AI</span>
+                    <span id="apiStatusDot" class="w-2 h-2 rounded-full bg-emerald-500" title="Terhubung ke Server Rozi AI (Vercel)"></span>
                 </button>
             </div>
         </div>
@@ -423,7 +423,7 @@
             <div class="px-6 py-4 border-b border-slate-200 dark:border-slate-700 flex items-center justify-between">
                 <h2 class="font-bold text-lg flex items-center gap-2">
                     <i data-lucide="settings" class="w-5 h-5 text-emerald-600"></i>
-                    Pengaturan AI (Gemini / OpenAI)
+                    Pengaturan AI (Server Vercel)
                 </h2>
                 <button id="closeSettingsBtn" class="p-1 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-700 text-slate-400">
                     <i data-lucide="x" class="w-5 h-5"></i>
@@ -431,6 +431,10 @@
             </div>
             
             <div class="p-6 flex flex-col gap-4">
+                <div class="p-3 rounded-xl bg-emerald-50 dark:bg-emerald-900/20 border border-emerald-200 dark:border-emerald-800/50 text-xs text-emerald-800 dark:text-emerald-200">
+                    <strong>Mode Server Aktif:</strong> Aplikasi sudah terhubung otomatis ke backend Vercel (<code>rozi-ai.vercel.app/api/proxy</code>). Anda bisa langsung memakai tanpa mengisi API Key. Kolom di bawah hanya bersifat opsional jika ingin memakai key pribadi.
+                </div>
+
                 <div>
                     <label for="providerSelect" class="block text-sm font-medium mb-1.5">Pilih Provider AI</label>
                     <select 
@@ -443,15 +447,15 @@
                 </div>
 
                 <div>
-                    <label id="apiKeyLabel" for="apiKeyInput" class="block text-sm font-medium mb-1.5">Gemini API Key</label>
+                    <label id="apiKeyLabel" for="apiKeyInput" class="block text-sm font-medium mb-1.5">API Key Pribadi (Opsional)</label>
                     <input 
                         type="password" 
                         id="apiKeyInput" 
-                        placeholder="AQ... atau AIza..." 
+                        placeholder="Kosongkan untuk memakai Server Rozi AI..." 
                         class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-900 focus:outline-none focus:ring-2 focus:ring-emerald-500 text-sm font-mono"
                     >
                     <p id="apiKeyHint" class="text-xs text-slate-500 dark:text-slate-400 mt-1.5">
-                        Ambil gratis di <a href="https://aistudio.google.com/app/apikey" target="_blank" class="text-emerald-600 dark:text-emerald-400 underline">aistudio.google.com/app/apikey</a>. Disimpan lokal di browser Anda (<code>localStorage</code>).
+                        Jika dikosongkan, permintaan otomatis memakai API Key rahasia di server Vercel.
                     </p>
                     <!-- Kotak Status Tes Koneksi API -->
                     <div id="apiTestResult" class="hidden mt-3 p-3 rounded-xl text-xs font-medium border"></div>
@@ -463,8 +467,8 @@
                         id="modelSelect" 
                         class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-900 focus:outline-none focus:ring-2 focus:ring-emerald-500 text-sm"
                     >
+                        <option value="gemini-2.5-flash">gemini-2.5-flash (Cepat & Stabil)</option>
                         <option value="gemini-3.5-flash-lite">gemini-3.5-flash-lite (Cepat & Ringan)</option>
-                        <option value="gemini-3.8-flash">gemini-3.8-flash (Terbaru)</option>
                     </select>
                 </div>
             </div>
@@ -503,13 +507,10 @@
                 <div class="p-3.5 rounded-xl bg-slate-50 dark:bg-slate-900/60 border border-slate-200 dark:border-slate-700">
                     <h3 class="font-bold text-slate-900 dark:text-white flex items-center gap-2 mb-1.5">
                         <span class="w-5 h-5 rounded-full bg-emerald-600 text-white text-xs flex items-center justify-center">1</span>
-                        Pengaturan Awal (API Key)
+                        Langsung Pakai (Server Vercel)
                     </h3>
                     <ul class="list-disc pl-5 space-y-1 text-xs sm:text-sm">
-                        <li>Klik tombol <strong>API Key</strong> di pojok kanan atas.</li>
-                        <li>Pilih provider <strong>Google Gemini</strong> (disarankan, gratis dari Google AI Studio) atau <strong>OpenAI</strong>.</li>
-                        <li>Tempel API Key Anda, klik <strong>Tes Koneksi</strong> untuk memastikan aktif, lalu klik <strong>Simpan Pengaturan</strong>.</li>
-                        <li>Titik status akan berubah dari <span class="text-rose-600 font-semibold">merah</span> menjadi <span class="text-emerald-600 font-semibold">hijau</span>. Key hanya tersimpan aman di browser Anda.</li>
+                        <li><strong>Rozi AI</strong> sudah terhubung otomatis ke server backend Vercel, sehingga Anda dapat langsung mengetik atau memindai teks Arab tanpa perlu mengisi API Key lagi.</li>
                     </ul>
                 </div>
 
@@ -631,6 +632,9 @@
     <div id="toastContainer" class="fixed bottom-5 right-5 z-50 flex flex-col gap-2 pointer-events-none"></div>
 
     <script>
+        // Alamat Backend Proxy Vercel (Otomatis aktif tanpa perlu mengisi API Key di browser)
+        const BACKEND_PROXY_URL = 'https://rozi-ai.vercel.app/api/proxy';
+
         // Inisialisasi ikon Lucide
         lucide.createIcons();
 
@@ -706,11 +710,11 @@
         let selectedProvider = localStorage.getItem('tashkeel_ai_provider') || 'gemini';
         let apiKey = localStorage.getItem(selectedProvider === 'gemini' ? 'tashkeel_gemini_key' : 'tashkeel_openai_key') || '';
         let storedModel = localStorage.getItem('tashkeel_ai_model');
-        if (storedModel === 'gemini-2.0-flash' || storedModel === 'gemini-2.5-flash' || storedModel === 'gemini-3.8-flash') {
-            storedModel = 'gemini-3.5-flash-lite';
+        if (storedModel === 'gemini-2.0-flash' || storedModel === 'gemini-3.8-flash') {
+            storedModel = 'gemini-2.5-flash';
             localStorage.setItem('tashkeel_ai_model', storedModel);
         }
-        let selectedModel = storedModel || (selectedProvider === 'gemini' ? 'gemini-3.5-flash-lite' : 'gpt-4o-mini');
+        let selectedModel = storedModel || (selectedProvider === 'gemini' ? 'gemini-2.5-flash' : 'gpt-4o-mini');
         let undoStack = [];
         let currentFontSize = 30; // px
         let lastSelection = { start: 0, end: 0, text: '' };
@@ -747,40 +751,33 @@
             }, 3200);
         }
 
-        // Perbarui indikator status API Key
+        // Perbarui indikator status (Hijau otomatis karena sudah terhubung ke Backend Vercel)
         function updateApiStatus() {
-            const isValid = selectedProvider === 'gemini'
-                ? (apiKey && apiKey.length > 10)
-                : (apiKey && apiKey.startsWith('sk-'));
-
-            if (isValid) {
-                apiStatusDot.classList.remove('bg-rose-500');
-                apiStatusDot.classList.add('bg-emerald-500');
-                apiStatusDot.title = `API Key ${selectedProvider === 'gemini' ? 'Gemini' : 'OpenAI'} tersimpan`;
-            } else {
-                apiStatusDot.classList.remove('bg-emerald-500');
-                apiStatusDot.classList.add('bg-rose-500');
-                apiStatusDot.title = 'API Key belum diatur';
-            }
+            apiStatusDot.classList.remove('bg-rose-500');
+            apiStatusDot.classList.add('bg-emerald-500');
+            const hasLocalKey = apiKey && apiKey.length > 10;
+            apiStatusDot.title = hasLocalKey
+                ? `Menggunakan API Key Pribadi (${selectedProvider})`
+                : `Terhubung ke Server Rozi AI (Vercel)`;
         }
 
         // Perbarui tampilan opsi model & petunjuk sesuai provider
         function syncProviderUI(provider, keepCurrentKey = false) {
             if (provider === 'gemini') {
-                apiKeyLabel.textContent = 'Gemini API Key';
-                apiKeyInput.placeholder = 'AQ... atau AIza...';
-                apiKeyHint.innerHTML = 'Ambil gratis di <a href="https://aistudio.google.com/app/apikey" target="_blank" class="text-emerald-600 dark:text-emerald-400 underline">aistudio.google.com/app/apikey</a>. Disimpan lokal di browser Anda (<code>localStorage</code>).';
+                apiKeyLabel.textContent = 'Gemini API Key Pribadi (Opsional)';
+                apiKeyInput.placeholder = 'Kosongkan untuk memakai Server Rozi AI...';
+                apiKeyHint.innerHTML = 'Jika dikosongkan, permintaan otomatis memakai API Key rahasia di server Vercel.';
                 modelSelect.innerHTML = `
+                    <option value="gemini-2.5-flash">gemini-2.5-flash (Cepat & Stabil)</option>
                     <option value="gemini-3.5-flash-lite">gemini-3.5-flash-lite (Cepat & Ringan)</option>
-                    <option value="gemini-3.8-flash">gemini-3.8-flash (Terbaru)</option>
                 `;
                 if (!keepCurrentKey) {
                     apiKeyInput.value = localStorage.getItem('tashkeel_gemini_key') || '';
                 }
             } else {
-                apiKeyLabel.textContent = 'OpenAI API Key';
-                apiKeyInput.placeholder = 'sk-...';
-                apiKeyHint.innerHTML = 'API Key disimpan lokal di browser Anda (<code>localStorage</code>) dan hanya dikirim langsung ke server OpenAI.';
+                apiKeyLabel.textContent = 'OpenAI API Key Pribadi (Opsional)';
+                apiKeyInput.placeholder = 'sk-... (kosongkan jika sudah diatur di Vercel)';
+                apiKeyHint.innerHTML = 'Jika dikosongkan, permintaan dikirim ke backend Vercel.';
                 modelSelect.innerHTML = `
                     <option value="gpt-4o-mini">gpt-4o-mini (Cepat & Hemat)</option>
                     <option value="gpt-4o">gpt-4o (Paling Akurat untuk Nahwu/Sharaf)</option>
@@ -870,7 +867,6 @@
 
         saveSettingsBtn.addEventListener('click', () => {
             selectedProvider = providerSelect.value;
-            // Bersihkan spasi dan karakter non-ASCII yang tidak sengaja ikut tersalin
             const cleanKey = apiKeyInput.value.replace(/[^\x21-\x7E]/g, '').trim();
             apiKey = cleanKey;
             selectedModel = modelSelect.value;
@@ -1011,7 +1007,6 @@
                 if (!target) return false;
                 if (target.closest('button')) return true;
                 if (target.closest('#floatingResizeHandle')) return true;
-                // Izinkan seleksi teks di hasil terjemahan tanpa memicu drag saat teks dipilih
                 if (target.closest('#floatingTranslateResult') && window.getSelection && window.getSelection().toString().length > 0) {
                     return true;
                 }
@@ -1096,7 +1091,6 @@
                 }
             }
 
-            // Tombol toggle perkecil / perbesar kotak mengambang
             if (floatingResizeToggleBtn) {
                 floatingResizeToggleBtn.addEventListener('mousedown', (e) => e.preventDefault());
                 floatingResizeToggleBtn.addEventListener('click', () => {
@@ -1194,10 +1188,10 @@
             }
             window.addEventListener('blur', endInteraction);
 
-            // Tombol tutup (X) pada kotak mengambang
             floatingCloseBtn.addEventListener('mousedown', (e) => e.preventDefault());
             floatingCloseBtn.addEventListener('click', () => hideFloatingButton());
         })();
+
         // Inisialisasi statistik awal & tema gelap/terang
         updateStats();
         if (themeToggle) {
@@ -1210,64 +1204,55 @@
         if (localStorage.getItem('tashkeel_theme') === 'dark') {
             document.documentElement.classList.add('dark');
         }
+
+        // Tes koneksi (otomatis menguji backend Vercel jika API Key lokal kosong)
         testApiKeyBtn.addEventListener('click', async () => {
             const providerToTest = providerSelect.value;
             const keyToTest = apiKeyInput.value.replace(/[^\x21-\x7E]/g, '').trim();
             apiKeyInput.value = keyToTest;
             const modelToTest = modelSelect.value;
 
-            apiTestResult.classList.remove('hidden', 'bg-emerald-50', 'text-emerald-700', 'border-emerald-200', 'bg-rose-50', 'text-rose-700', 'border-rose-200', 'dark:bg-emerald-900/20', 'dark:text-emerald-300', 'dark:border-emerald-800', 'dark:bg-rose-900/20', 'dark:text-rose-300', 'dark:border-rose-800');
-            
-            if (!keyToTest) {
-                apiTestResult.className = 'mt-3 p-3 rounded-xl text-xs font-medium border bg-rose-50 text-rose-700 border-rose-200 dark:bg-rose-900/20 dark:text-rose-300 dark:border-rose-800';
-                apiTestResult.textContent = 'Error: Kolom API Key masih kosong.';
-                return;
-            }
-            if (providerToTest === 'openai' && !keyToTest.startsWith('sk-')) {
-                apiTestResult.className = 'mt-3 p-3 rounded-xl text-xs font-medium border bg-rose-50 text-rose-700 border-rose-200 dark:bg-rose-900/20 dark:text-rose-300 dark:border-rose-800';
-                apiTestResult.textContent = 'Error: Format API Key OpenAI tidak valid (harus diawali "sk-").';
-                return;
-            }
-
             apiTestResult.className = 'mt-3 p-3 rounded-xl text-xs font-medium border bg-slate-100 text-slate-700 border-slate-200 dark:bg-slate-700 dark:text-slate-200 dark:border-slate-600';
-            apiTestResult.textContent = `Sedang menguji koneksi ke ${providerToTest === 'gemini' ? 'Google Gemini' : 'OpenAI'}...`;
+            apiTestResult.textContent = keyToTest
+                ? `Menguji API Key pribadi (${providerToTest})...`
+                : `Menguji koneksi ke Server Rozi AI (Vercel)...`;
             testApiKeyBtn.disabled = true;
 
             try {
-                if (providerToTest === 'gemini') {
+                if (!keyToTest) {
+                    const payload = providerToTest === 'gemini'
+                        ? { contents: [{ parts: [{ text: 'Hi' }] }] }
+                        : { model: modelToTest, max_tokens: 5, messages: [{ role: 'user', content: 'Hi' }] };
+                    const res = await fetch(BACKEND_PROXY_URL, {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify({ provider: providerToTest, model: modelToTest, payload })
+                    });
+                    const data = await res.json().catch(() => ({}));
+                    if (!res.ok) throw new Error(data.error?.message || `HTTP Status ${res.status}`);
+                    apiTestResult.className = 'mt-3 p-3 rounded-xl text-xs font-medium border bg-emerald-50 text-emerald-700 border-emerald-200 dark:bg-emerald-900/20 dark:text-emerald-300 dark:border-emerald-800';
+                    apiTestResult.textContent = `Berhasil! Server Rozi AI (Vercel) aktif dan siap digunakan.`;
+                } else if (providerToTest === 'gemini') {
                     const url = `https://generativelanguage.googleapis.com/v1beta/models/${modelToTest}:generateContent?key=${encodeURIComponent(keyToTest)}`;
                     const res = await fetch(url, {
                         method: 'POST',
                         headers: { 'Content-Type': 'application/json' },
-                        body: JSON.stringify({
-                            contents: [{ parts: [{ text: 'Hi' }] }]
-                        })
+                        body: JSON.stringify({ contents: [{ parts: [{ text: 'Hi' }] }] })
                     });
                     const data = await res.json().catch(() => ({}));
-                    if (!res.ok) {
-                        throw new Error(data.error?.message || `HTTP Status ${res.status}`);
-                    }
+                    if (!res.ok) throw new Error(data.error?.message || `HTTP Status ${res.status}`);
                     apiTestResult.className = 'mt-3 p-3 rounded-xl text-xs font-medium border bg-emerald-50 text-emerald-700 border-emerald-200 dark:bg-emerald-900/20 dark:text-emerald-300 dark:border-emerald-800';
-                    apiTestResult.textContent = `Berhasil! Koneksi ke Gemini (${modelToTest}) normal dan siap digunakan.`;
+                    apiTestResult.textContent = `Berhasil! Koneksi ke Gemini pribadi (${modelToTest}) normal.`;
                 } else {
                     const res = await fetch('https://api.openai.com/v1/chat/completions', {
                         method: 'POST',
-                        headers: {
-                            'Content-Type': 'application/json',
-                            'Authorization': `Bearer ${keyToTest}`
-                        },
-                        body: JSON.stringify({
-                            model: modelToTest,
-                            max_tokens: 5,
-                            messages: [{ role: 'user', content: 'Hi' }]
-                        })
+                        headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${keyToTest}` },
+                        body: JSON.stringify({ model: modelToTest, max_tokens: 5, messages: [{ role: 'user', content: 'Hi' }] })
                     });
                     const data = await res.json().catch(() => ({}));
-                    if (!res.ok) {
-                        throw new Error(data.error?.message || `HTTP Status ${res.status}`);
-                    }
+                    if (!res.ok) throw new Error(data.error?.message || `HTTP Status ${res.status}`);
                     apiTestResult.className = 'mt-3 p-3 rounded-xl text-xs font-medium border bg-emerald-50 text-emerald-700 border-emerald-200 dark:bg-emerald-900/20 dark:text-emerald-300 dark:border-emerald-800';
-                    apiTestResult.textContent = `Berhasil! Koneksi ke OpenAI (${modelToTest}) normal dan siap digunakan.`;
+                    apiTestResult.textContent = `Berhasil! Koneksi ke OpenAI pribadi (${modelToTest}) normal.`;
                 }
             } catch (err) {
                 apiTestResult.className = 'mt-3 p-3 rounded-xl text-xs font-medium border bg-rose-50 text-rose-700 border-rose-200 dark:bg-rose-900/20 dark:text-rose-300 dark:border-rose-800';
@@ -1277,13 +1262,10 @@
             }
         });
 
-        // Fungsi universal memanggil AI (Google Gemini atau OpenAI) dengan timeout & batal
+        // Fungsi universal memanggil AI (Otomatis lewat Backend Vercel jika API Key lokal kosong)
         async function callAI(systemPrompt, userPrompt, temperature = 0.2, enableSearch = false) {
             const cleanKey = (apiKey || '').replace(/[^\x21-\x7E]/g, '').trim();
-            if (!cleanKey) {
-                openSettings();
-                throw new Error('API Key belum diisi. Silakan masukkan API Key di menu Pengaturan.');
-            }
+            const useBackendProxy = !cleanKey;
 
             if (activeAbortController) {
                 activeAbortController.abort();
@@ -1291,47 +1273,50 @@
             activeAbortController = new AbortController();
             const timeoutId = setTimeout(() => {
                 if (activeAbortController) activeAbortController.abort('timeout');
-            }, 60000); // Batas waktu 60 detik
+            }, 60000);
 
             try {
                 if (selectedProvider === 'gemini') {
-                    const url = `https://generativelanguage.googleapis.com/v1beta/models/${selectedModel}:generateContent?key=${encodeURIComponent(cleanKey)}`;
                     const payload = {
                         systemInstruction: { parts: [{ text: systemPrompt }] },
                         contents: [{ parts: [{ text: userPrompt }] }],
                         generationConfig: { temperature }
                     };
-                    // Aktifkan Google Search Grounding agar Gemini bisa mencari link asli shamela.ws/book/...
                     if (enableSearch) {
                         payload.tools = [{ google_search: {} }];
                     }
-                    const requestBody = JSON.stringify(payload);
 
-                    let response = await fetch(url, {
+                    const targetUrl = useBackendProxy
+                        ? BACKEND_PROXY_URL
+                        : `https://generativelanguage.googleapis.com/v1beta/models/${selectedModel}:generateContent?key=${encodeURIComponent(cleanKey)}`;
+
+                    const makeBody = () => useBackendProxy
+                        ? JSON.stringify({ provider: 'gemini', model: selectedModel, payload })
+                        : JSON.stringify(payload);
+
+                    let response = await fetch(targetUrl, {
                         method: 'POST',
                         headers: { 'Content-Type': 'application/json' },
                         signal: activeAbortController.signal,
-                        body: requestBody
+                        body: makeBody()
                     });
 
-                    // Jika server Gemini sedang padat (503 / 429), otomatis coba ulang 1x setelah 2 detik
                     if (response.status === 503 || response.status === 429) {
                         if (enableSearch) {
-                            // Jika Google Search Grounding melebihi kuota Free Tier, otomatis fallback tanpa google_search
                             delete payload.tools;
-                            response = await fetch(url, {
+                            response = await fetch(targetUrl, {
                                 method: 'POST',
                                 headers: { 'Content-Type': 'application/json' },
                                 signal: activeAbortController.signal,
-                                body: JSON.stringify(payload)
+                                body: makeBody()
                             });
                         } else {
                             await new Promise(r => setTimeout(r, 2000));
-                            response = await fetch(url, {
+                            response = await fetch(targetUrl, {
                                 method: 'POST',
                                 headers: { 'Content-Type': 'application/json' },
                                 signal: activeAbortController.signal,
-                                body: requestBody
+                                body: makeBody()
                             });
                         }
                     }
@@ -1345,7 +1330,6 @@
                     const text = data.candidates?.[0]?.content?.parts?.[0]?.text;
                     if (!text) throw new Error('Respon dari Gemini kosong.');
 
-                    // Kumpulkan link asli dari groundingMetadata (khususnya shamela.ws/book/...) jika ada
                     let verifiedLinksText = '';
                     const chunks = data.candidates?.[0]?.groundingMetadata?.groundingChunks || [];
                     const shamelaLinks = chunks
@@ -1365,25 +1349,27 @@
 
                     return (text.trim() + verifiedLinksText);
                 } else {
-                    if (!cleanKey.startsWith('sk-')) {
-                        openSettings();
-                        throw new Error('Format API Key OpenAI tidak valid (harus diawali sk-).');
-                    }
-                    const response = await fetch('https://api.openai.com/v1/chat/completions', {
+                    const payload = {
+                        model: selectedModel,
+                        temperature,
+                        messages: [
+                            { role: 'system', content: systemPrompt },
+                            { role: 'user', content: userPrompt }
+                        ]
+                    };
+
+                    const targetUrl = useBackendProxy ? BACKEND_PROXY_URL : 'https://api.openai.com/v1/chat/completions';
+                    const headers = useBackendProxy
+                        ? { 'Content-Type': 'application/json' }
+                        : { 'Content-Type': 'application/json', 'Authorization': `Bearer ${cleanKey}` };
+
+                    const response = await fetch(targetUrl, {
                         method: 'POST',
-                        headers: {
-                            'Content-Type': 'application/json',
-                            'Authorization': `Bearer ${cleanKey}`
-                        },
+                        headers,
                         signal: activeAbortController.signal,
-                        body: JSON.stringify({
-                            model: selectedModel,
-                            temperature,
-                            messages: [
-                                { role: 'system', content: systemPrompt },
-                                { role: 'user', content: userPrompt }
-                            ]
-                        })
+                        body: useBackendProxy
+                            ? JSON.stringify({ provider: 'openai', model: selectedModel, payload })
+                            : JSON.stringify(payload)
                     });
 
                     if (!response.ok) {
@@ -1482,9 +1468,8 @@ ATURAN WAJIB (TIDAK BOLEH DILANGGAR):
             }
         };
 
-        // Fungsi memanggil API OpenAI ChatGPT untuk 9 Fitur Analisis
+        // Fungsi memanggil API untuk 9 Fitur Analisis
         async function runAnalysis(mode) {
-            // Jika mode 1 (tashkeel instan), jalankan aksi beri harakat langsung di editor
             if (mode === 'tashkeel') {
                 if (lastSelection.text.trim().length > 0 && editor.selectionStart !== editor.selectionEnd) {
                     applyTashkeelBtn.click();
@@ -1497,18 +1482,11 @@ ATURAN WAJIB (TIDAK BOLEH DILANGGAR):
             const config = ANALYSIS_MODES[mode];
             if (!config) return;
 
-            // Prioritaskan teks yang disorot, jika kosong gunakan seluruh isi editor
             const selectedText = editor.value.substring(editor.selectionStart, editor.selectionEnd).trim();
             const targetText = selectedText || editor.value.trim();
 
             if (!targetText) {
                 showToast('Masukkan atau sorot teks Arab terlebih dahulu.', 'info');
-                return;
-            }
-
-            if (!apiKey) {
-                openSettings();
-                showToast('Silakan masukkan OpenAI API Key Anda terlebih dahulu.', 'error');
                 return;
             }
 
@@ -1523,7 +1501,6 @@ ATURAN WAJIB (TIDAK BOLEH DILANGGAR):
                 analysisResultTitle.textContent = config.title;
                 gandulVisualContainer.innerHTML = '';
                 gandulVisualContainer.classList.add('hidden');
-                // Reset riwayat tanya jawab untuk hasil analisis yang baru
                 currentAnalysisContext = {
                     title: config.title,
                     arabicText: targetText,
@@ -1536,7 +1513,6 @@ ATURAN WAJIB (TIDAK BOLEH DILANGGAR):
                 if (mode === 'kitab_kuning') {
                     let parsed = null;
                     try {
-                        // Ambil hanya blok di antara { pertama dan } terakhir
                         const startIdx = resultText.indexOf('{');
                         const endIdx = resultText.lastIndexOf('}');
                         if (startIdx !== -1 && endIdx > startIdx) {
@@ -1544,7 +1520,6 @@ ATURAN WAJIB (TIDAK BOLEH DILANGGAR):
                             parsed = JSON.parse(jsonSlice);
                         }
                     } catch (e) {
-                        // Fallback regex jika JSON dari AI terpotong di tengah jalan
                         const wordMatches = [...resultText.matchAll(/"arab"\s*:\s*"([^"]*)"\s*,\s*"pegon"\s*:\s*"([^"]*)"/g)];
                         if (wordMatches.length > 0) {
                             parsed = {
@@ -1556,7 +1531,6 @@ ATURAN WAJIB (TIDAK BOLEH DILANGGAR):
                     }
 
                     if (parsed && Array.isArray(parsed.words) && parsed.words.length > 0) {
-                        // Bersihkan huruf Latin yang mungkin tidak sengaja tercampur di field pegon
                         const cleanArabicOnly = (str) => (str || '').replace(/[a-zA-Z]/g, '').trim();
 
                         const wordsHtml = parsed.words.map(item => `
@@ -1583,11 +1557,9 @@ ATURAN WAJIB (TIDAK BOLEH DILANGGAR):
                         gandulVisualContainer.classList.remove('hidden');
                         analysisResultContent.textContent = parsed.latin_detail || '';
                     } else {
-                        // Jika JSON gagal di-parse, tampilkan hasil teks biasa secara aman
                         analysisResultContent.textContent = resultText;
                     }
                 } else {
-                    // Escape HTML agar aman, lalu ubah URL menjadi link yang bisa diklik (bersihkan tanda baca di ujung URL)
                     const safeText = resultText
                         .replace(/&/g, '&amp;')
                         .replace(/</g, '&lt;')
@@ -1599,16 +1571,12 @@ ATURAN WAJIB (TIDAK BOLEH DILANGGAR):
                         });
                     analysisResultContent.innerHTML = safeText;
 
-                    // Tambahkan tombol pencarian langsung ke kutipan ibaroh di Maktabah Syamilah (shamela.ws) untuk fitur 9. Ibaroh
                     if (mode === 'ibaroh') {
-                        // Hapus harakat agar pencarian di Maktabah Syamilah jauh lebih akurat
                         const stripHarakat = (s) => s.replace(/[\u064B-\u065F\u0670]/g, '').trim();
                         const cleanTarget = stripHarakat(targetText).slice(0, 90);
-                        // Ekstrak nama kitab jika AI menuliskannya dalam format "**Nama Kitab:** ..."
                         const bookMatch = resultText.match(/Nama Kitab:\**\s*([^\n*]+)/i);
                         const detectedBook = bookMatch ? bookMatch[1].replace(/[()]/g, '').trim() : '';
 
-                        // Kamus ID Kitab Syamilah asli & terverifikasi (Mazhab Syafi'i)
                         const SHAMELA_BOOK_IDS = [
                             { keywords: ['إعانة الطالبين', 'ianatut', 'ianah', 'i\'anatut'], id: '963', name: 'I\'anatut Thalibin' },
                             { keywords: ['فتح المعين', 'fathul mu\'in', 'fathul muin'], id: '11369', name: 'Fathul Mu\'in' },
@@ -1664,7 +1632,6 @@ ATURAN WAJIB (TIDAK BOLEH DILANGGAR):
             }
         }
 
-        // Pasang event listener untuk semua tombol analisis
         analysisFeatureBtns.forEach((btn) => {
             btn.addEventListener('click', () => {
                 const mode = btn.getAttribute('data-analysis-mode');
@@ -1672,7 +1639,6 @@ ATURAN WAJIB (TIDAK BOLEH DILANGGAR):
             });
         });
 
-        // Fungsi bantu untuk menyorot Per Kata, Per Kalimat, atau Per Paragraf
         function selectTextByMode(mode) {
             const text = editor.value;
             if (!text.trim()) {
@@ -1688,7 +1654,6 @@ ATURAN WAJIB (TIDAK BOLEH DILANGGAR):
                 const isSpace = (ch) => /\s|[.,،؛:!?؟()\[\]"'«»]/.test(ch);
                 while (start > 0 && !isSpace(text[start - 1])) start--;
                 while (end < text.length && !isSpace(text[end])) end++;
-                // Jika kursor tepat di spasi/tanda baca, geser ke kata terdekat
                 if (start === end && pos < text.length) {
                     while (start < text.length && isSpace(text[start])) start++;
                     end = start;
@@ -1701,7 +1666,6 @@ ATURAN WAJIB (TIDAK BOLEH DILANGGAR):
                 if (end < text.length && /[.!?؟،؛]/.test(text[end])) end++;
                 while (start < end && /\s/.test(text[start])) start++;
             } else if (mode === 'paragraph') {
-                // Jika kursor tepat di baris kosong/spasi, geser ke karakter non-spasi terdekat
                 if (start < text.length && /\s/.test(text[start])) {
                     let forward = start;
                     while (forward < text.length && /\s/.test(text[forward])) forward++;
@@ -1733,7 +1697,6 @@ ATURAN WAJIB (TIDAK BOLEH DILANGGAR):
             }
         }
 
-        // Pasang event listener untuk tombol Pilihan Edit Sorot (Per Kata, Per Kalimat, Per Paragraf)
         selectModeBtns.forEach((btn) => {
             btn.addEventListener('click', () => {
                 const mode = btn.getAttribute('data-select-mode');
@@ -1741,7 +1704,6 @@ ATURAN WAJIB (TIDAK BOLEH DILANGGAR):
             });
         });
 
-        // Tombol unduh PDF, salin & tutup hasil analisis
         downloadPdfBtn.addEventListener('click', () => {
             if (!analysisResultContent.textContent && !gandulVisualContainer.innerHTML) {
                 showToast('Belum ada hasil analisis untuk diunduh.', 'info');
@@ -1759,7 +1721,6 @@ ATURAN WAJIB (TIDAK BOLEH DILANGGAR):
             analysisResultPanel.classList.add('hidden');
         });
 
-        // Fungsi bantu menambahkan gelembung chat tanya jawab lanjutan
         function appendChatBubble(role, text) {
             const bubble = document.createElement('div');
             const isUser = role === 'user';
@@ -1781,17 +1742,10 @@ ATURAN WAJIB (TIDAK BOLEH DILANGGAR):
             return bubble;
         }
 
-        // Tangani pengiriman pertanyaan lanjutan di Panel Hasil Analisis
         followUpChatForm.addEventListener('submit', async (e) => {
             e.preventDefault();
             const question = followUpChatInput.value.trim();
             if (!question) return;
-
-            if (!apiKey) {
-                openSettings();
-                showToast('Silakan masukkan API Key terlebih dahulu.', 'error');
-                return;
-            }
 
             appendChatBubble('user', question);
             followUpChatInput.value = '';
@@ -1847,7 +1801,6 @@ ATURAN WAJIB SUMBER RUJUKAN TERPERCAYA:
             }
         });
 
-        // Fungsi salin yang kompatibel di dalam iFrame / Preview
         function copyToClipboard(text, successMsg) {
             try {
                 const tempInput = document.createElement('textarea');
@@ -1862,7 +1815,6 @@ ATURAN WAJIB SUMBER RUJUKAN TERPERCAYA:
             }
         }
 
-        // Eksekusi beri harakat pada teks yang disorot
         applyTashkeelBtn.addEventListener('click', async () => {
             const { start, end, text } = lastSelection;
             if (!text.trim()) return;
@@ -1873,16 +1825,13 @@ ATURAN WAJIB SUMBER RUJUKAN TERPERCAYA:
                 const vocalizedText = await fetchTashkeelFromChatGPT(text);
                 pushUndo(editor.value);
 
-                // Ganti bagian teks yang disorot dengan hasil berharakat
                 const before = editor.value.substring(0, start);
                 const after = editor.value.substring(end);
                 editor.value = before + vocalizedText + after;
 
-                // Perbarui lastSelection agar kotak mengambang tetap sinkron dengan teks baru
                 const newEnd = start + vocalizedText.length;
                 lastSelection = { start, end: newEnd, text: vocalizedText };
 
-                // Sorot kembali hasil yang baru diganti agar user mudah melihat perubahannya
                 editor.focus();
                 editor.setSelectionRange(start, newEnd);
                 updateStats();
@@ -1894,20 +1843,12 @@ ATURAN WAJIB SUMBER RUJUKAN TERPERCAYA:
             }
         });
 
-        // Eksekusi terjemah mengambang untuk teks yang disorot
         floatingTranslateBtn.addEventListener('mousedown', (e) => {
-            // Mencegah fokus berpindah dari textarea agar sorotan teks tidak hilang
             e.preventDefault();
         });
         floatingTranslateBtn.addEventListener('click', async () => {
             const { start, end, text } = lastSelection;
             if (!text || !text.trim()) return;
-
-            if (!apiKey) {
-                openSettings();
-                showToast('Silakan masukkan API Key terlebih dahulu.', 'error');
-                return;
-            }
 
             floatingTranslateResult.classList.remove('hidden');
             floatingTranslateResult.textContent = 'Menerjemahkan...';
@@ -1920,7 +1861,6 @@ ATURAN WAJIB SUMBER RUJUKAN TERPERCAYA:
                     0.2
                 );
                 floatingTranslateResult.textContent = translated;
-                // Pastikan sorotan teks di editor tetap aktif agar mudah dicocokkan
                 editor.focus();
                 editor.setSelectionRange(start, end);
             } catch (err) {
@@ -1930,7 +1870,6 @@ ATURAN WAJIB SUMBER RUJUKAN TERPERCAYA:
             }
         });
 
-        // Eksekusi beri harakat pada SEMUA teks
         tashkeelAllBtn.addEventListener('click', async () => {
             const text = editor.value.trim();
             if (!text) {
@@ -1954,7 +1893,6 @@ ATURAN WAJIB SUMBER RUJUKAN TERPERCAYA:
             }
         });
 
-        // Tombol Undo
         undoBtn.addEventListener('click', () => {
             if (undoStack.length > 0) {
                 editor.value = undoStack.pop();
@@ -1964,13 +1902,11 @@ ATURAN WAJIB SUMBER RUJUKAN TERPERCAYA:
             }
         });
 
-        // Tombol Salin
         copyBtn.addEventListener('click', () => {
             if (!editor.value) return;
             copyToClipboard(editor.value, 'Teks berhasil disalin ke clipboard!');
         });
 
-        // Tombol Hapus Semua
         clearBtn.addEventListener('click', () => {
             if (!editor.value) return;
             pushUndo(editor.value);
@@ -1980,7 +1916,6 @@ ATURAN WAJIB SUMBER RUJUKAN TERPERCAYA:
             showToast('Editor dibersihkan. Gunakan Undo untuk mengembalikan.', 'info');
         });
 
-        // Muat Contoh Teks
         loadSampleBtn.addEventListener('click', () => {
             if (editor.value) pushUndo(editor.value);
             editor.value = SAMPLE_TEXT;
@@ -1988,7 +1923,6 @@ ATURAN WAJIB SUMBER RUJUKAN TERPERCAYA:
             showToast('Contoh teks Arab berhasil dimuat!', 'success');
         });
 
-        // Pengaturan Ukuran Font
         fontPlusBtn.addEventListener('click', () => {
             if (currentFontSize < 56) {
                 currentFontSize += 4;
@@ -2003,7 +1937,6 @@ ATURAN WAJIB SUMBER RUJUKAN TERPERCAYA:
             }
         });
 
-        // Fungsi ubah file (Gambar/Kamera/PDF) ke Base64
         function fileToBase64(file) {
             return new Promise((resolve, reject) => {
                 const reader = new FileReader();
@@ -2017,15 +1950,10 @@ ATURAN WAJIB SUMBER RUJUKAN TERPERCAYA:
             });
         }
 
-        // Ekstrak teks Arab dari Gambar / Kamera / PDF menggunakan AI Vision
         async function extractArabicFromFile(file) {
             if (!file) return;
             const cleanKey = (apiKey || '').replace(/[^\x21-\x7E]/g, '').trim();
-            if (!cleanKey) {
-                openSettings();
-                showToast('Silakan masukkan API Key terlebih dahulu.', 'error');
-                return;
-            }
+            const useBackendProxy = !cleanKey;
 
             const isPdf = file.type === 'application/pdf';
             if (isPdf && selectedProvider !== 'gemini') {
@@ -2045,41 +1973,50 @@ ATURAN WAJIB SUMBER RUJUKAN TERPERCAYA:
                 let extractedText = '';
 
                 if (selectedProvider === 'gemini') {
-                    const url = `https://generativelanguage.googleapis.com/v1beta/models/${selectedModel}:generateContent?key=${encodeURIComponent(cleanKey)}`;
-                    const res = await fetch(url, {
+                    const payload = {
+                        contents: [{
+                            parts: [
+                                { text: extractPrompt },
+                                { inlineData: { mimeType, data: base64Data } }
+                            ]
+                        }],
+                        generationConfig: { temperature: 0.1 }
+                    };
+                    const targetUrl = useBackendProxy
+                        ? BACKEND_PROXY_URL
+                        : `https://generativelanguage.googleapis.com/v1beta/models/${selectedModel}:generateContent?key=${encodeURIComponent(cleanKey)}`;
+                    const res = await fetch(targetUrl, {
                         method: 'POST',
                         headers: { 'Content-Type': 'application/json' },
-                        body: JSON.stringify({
-                            contents: [{
-                                parts: [
-                                    { text: extractPrompt },
-                                    { inlineData: { mimeType, data: base64Data } }
-                                ]
-                            }],
-                            generationConfig: { temperature: 0.1 }
-                        })
+                        body: useBackendProxy
+                            ? JSON.stringify({ provider: 'gemini', model: selectedModel, payload })
+                            : JSON.stringify(payload)
                     });
                     const data = await res.json().catch(() => ({}));
                     if (!res.ok) throw new Error(data.error?.message || `HTTP ${res.status}`);
                     extractedText = data.candidates?.[0]?.content?.parts?.[0]?.text?.trim() || '';
                 } else {
-                    const res = await fetch('https://api.openai.com/v1/chat/completions', {
+                    const payload = {
+                        model: selectedModel,
+                        temperature: 0.1,
+                        messages: [{
+                            role: 'user',
+                            content: [
+                                { type: 'text', text: extractPrompt },
+                                { type: 'image_url', image_url: { url: `data:${mimeType};base64,${base64Data}` } }
+                            ]
+                        }]
+                    };
+                    const targetUrl = useBackendProxy ? BACKEND_PROXY_URL : 'https://api.openai.com/v1/chat/completions';
+                    const headers = useBackendProxy
+                        ? { 'Content-Type': 'application/json' }
+                        : { 'Content-Type': 'application/json', 'Authorization': `Bearer ${cleanKey}` };
+                    const res = await fetch(targetUrl, {
                         method: 'POST',
-                        headers: {
-                            'Content-Type': 'application/json',
-                            'Authorization': `Bearer ${cleanKey}`
-                        },
-                        body: JSON.stringify({
-                            model: selectedModel,
-                            temperature: 0.1,
-                            messages: [{
-                                role: 'user',
-                                content: [
-                                    { type: 'text', text: extractPrompt },
-                                    { type: 'image_url', image_url: { url: `data:${mimeType};base64,${base64Data}` } }
-                                ]
-                            }]
-                        })
+                        headers,
+                        body: useBackendProxy
+                            ? JSON.stringify({ provider: 'openai', model: selectedModel, payload })
+                            : JSON.stringify(payload)
                     });
                     const data = await res.json().catch(() => ({}));
                     if (!res.ok) throw new Error(data.error?.message || `HTTP ${res.status}`);
@@ -2102,7 +2039,6 @@ ATURAN WAJIB SUMBER RUJUKAN TERPERCAYA:
             }
         }
 
-        // Hubungkan tombol Kamera, Gambar, dan PDF ke input file
         scanCameraBtn.addEventListener('click', () => cameraFileInput.click());
         uploadImageBtn.addEventListener('click', () => imageFileInput.click());
         uploadPdfBtn.addEventListener('click', () => pdfFileInput.click());
