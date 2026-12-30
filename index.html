@@ -155,6 +155,11 @@
             </div>
 
             <div class="flex items-center gap-2">
+                <!-- Tombol Install Aplikasi (PWA) -->
+<button id="installAppBtn" type="button" class="hidden items-center gap-1.5 px-3 py-2 rounded-lg text-sm font-semibold bg-emerald-600 hover:bg-emerald-700 text-white shadow-sm transition-colors" title="Install Rozi AI di perangkat Anda">
+    <i data-lucide="download" class="w-4 h-4"></i>
+    <span class="hidden sm:inline">Install</span>
+</button>
                 <!-- Tombol Tentang Pengembang -->
                 <button id="openAboutBtn" type="button" class="flex items-center gap-1.5 px-3 py-2 rounded-lg text-sm font-medium text-slate-600 hover:bg-slate-100 dark:text-slate-300 dark:hover:bg-slate-700 transition-colors" title="Tentang Pengembang Aplikasi">
                     <i data-lucide="info" class="w-4 h-4 text-emerald-600 dark:text-emerald-400"></i>
@@ -699,6 +704,7 @@
         const openAboutBtn = document.getElementById('openAboutBtn');
         const closeAboutBtn = document.getElementById('closeAboutBtn');
         const okAboutBtn = document.getElementById('okAboutBtn');
+        const installAppBtn = document.getElementById('installAppBtn');
         const testApiKeyBtn = document.getElementById('testApiKeyBtn');
         const apiTestResult = document.getElementById('apiTestResult');
         const providerSelect = document.getElementById('providerSelect');
@@ -2057,6 +2063,40 @@ ATURAN WAJIB SUMBER RUJUKAN TERPERCAYA:
             if (e.target.files?.[0]) extractArabicFromFile(e.target.files[0]);
             e.target.value = '';
         });
+        // Logika Tombol Install Aplikasi (PWA)
+let deferredInstallPrompt = null;
+
+window.addEventListener('beforeinstallprompt', (e) => {
+    e.preventDefault();
+    deferredInstallPrompt = e;
+    if (installAppBtn) {
+        installAppBtn.classList.remove('hidden');
+        installAppBtn.classList.add('flex');
+    }
+});
+
+if (installAppBtn) {
+    installAppBtn.addEventListener('click', async () => {
+        if (!deferredInstallPrompt) return;
+        deferredInstallPrompt.prompt();
+        const { outcome } = await deferredInstallPrompt.userChoice;
+        if (outcome === 'accepted') {
+            showToast('Terima kasih! Rozi AI sedang di-install.', 'success');
+        }
+        deferredInstallPrompt = null;
+        installAppBtn.classList.add('hidden');
+        installAppBtn.classList.remove('flex');
+    });
+}
+
+window.addEventListener('appinstalled', () => {
+    deferredInstallPrompt = null;
+    if (installAppBtn) {
+        installAppBtn.classList.add('hidden');
+        installAppBtn.classList.remove('flex');
+    }
+    showToast('Rozi AI berhasil ter-install di perangkat Anda!', 'success');
+});
     </script>
     <script>if ('serviceWorker' in navigator) navigator.serviceWorker.register('/sw.js');</script>
 </body>
