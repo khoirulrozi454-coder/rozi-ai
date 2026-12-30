@@ -1,73 +1,24 @@
 {
-
-Copy path
-name
-:
-"Rozi AI — Tashkeel & Analisis Arab"
-
-Copy path
-short_name
-:
-"Rozi AI"
-
-Copy path
-description
-:
-"Aplikasi Tashkeel, Makna Gandul, dan Analisis Bahasa Arab Otomatis"
-
-Copy path
-start_url
-:
-"/"
-
-Copy path
-display
-:
-"standalone"
-
-Copy path
-background_color
-:
-"#ecfdf5"
-
-Copy path
-theme_color
-:
-"#059669"
-
-Copy path
-orientation
-:
-"portrait"
-
-Copy path
-
-icons
-:
-[
-
-Copy path
-
-0
-:
-{
-
-Copy path
-src
-:
-"https://cdn-icons-png.flaticon.com/512/4712/4712109.png"
-
-Copy path
-sizes
-:
-"512x512"
-
-Copy path
-type
-:
-"image/png"
-
-Copy path
-purpose
-:
-"any maskable"
+  "name": "Rozi AI — Tashkeel & Analisis Arab",
+  "short_name": "Rozi AI",
+  "description": "Aplikasi Tashkeel, Makna Gandul, dan Analisis Bahasa Arab Otomatis",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#ecfdf5",
+  "theme_color": "#059669",
+  "orientation": "portrait",
+  "icons": [
+    {
+      "src": "https://cdn-icons-png.flaticon.com/192/4712/4712109.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "https://cdn-icons-png.flaticon.com/512/4712/4712109.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    }
+  ]
+}
