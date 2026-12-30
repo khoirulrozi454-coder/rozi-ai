@@ -1,24 +1,20 @@
 {
-  "name": "Rozi AI — Tashkeel & Analisis Arab",
+  "name": "Rozi AI",
   "short_name": "Rozi AI",
-  "description": "Aplikasi Tashkeel, Makna Gandul, dan Analisis Bahasa Arab Otomatis",
   "start_url": "/",
   "display": "standalone",
   "background_color": "#ecfdf5",
   "theme_color": "#059669",
-  "orientation": "portrait",
   "icons": [
     {
-      "src": "https://cdn-icons-png.flaticon.com/192/4712/4712109.png",
+      "src": "data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 192 192'><rect width='192' height='192' rx='40' fill='%23059669'/><text x='50%25' y='55%25' dominant-baseline='middle' text-anchor='middle' font-size='90' fill='white' font-family='sans-serif' font-weight='bold'>R</text></svg>",
       "sizes": "192x192",
-      "type": "image/png",
-      "purpose": "any"
+      "type": "image/svg+xml"
     },
     {
-      "src": "https://cdn-icons-png.flaticon.com/512/4712/4712109.png",
+      "src": "data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 512 512'><rect width='512' height='512' rx='100' fill='%23059669'/><text x='50%25' y='55%25' dominant-baseline='middle' text-anchor='middle' font-size='240' fill='white' font-family='sans-serif' font-weight='bold'>R</text></svg>",
       "sizes": "512x512",
-      "type": "image/png",
-      "purpose": "any"
+      "type": "image/svg+xml"
     }
   ]
 }
