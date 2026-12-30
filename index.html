@@ -1,0 +1,2124 @@
+<!DOCTYPE html>
+<html lang="id" class="light">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Rozi AI — Aplikasi Tashkeel dan analisis otomatis</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts: Inter (UI) & Amiri (Teks Arab) -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Amiri:ital,wght@0,400;0,700;1,400&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <!-- Lucide Icons -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', 'sans-serif'],
+                        arabic: ['Amiri', 'serif'],
+                    },
+                    colors: {
+                        emerald: {
+                            50: '#ecfdf5',
+                            100: '#d1fae5',
+                            500: '#10b981',
+                            600: '#059669',
+                            700: '#047857',
+                            800: '#065f46',
+                            900: '#064e3b',
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        /* Kustomisasi scrollbar & highlight teks */
+        textarea::selection {
+            background-color: #a7f3d0;
+            color: #064e3b;
+        }
+        .dark textarea::selection {
+            background-color: #059669;
+            color: #ffffff;
+        }
+        /* Animasi muncul untuk floating tooltip */
+        @keyframes popIn {
+            0% { opacity: 0; transform: translate(-50%, 8px) scale(0.95); }
+            100% { opacity: 1; transform: translate(-50%, 0) scale(1); }
+        }
+        .animate-pop-in {
+            animation: popIn 0.18s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+        }
+        /* Mode ringkas (perkecil) saat pengguna ingin menghemat ruang layar */
+        #floatingAction.is-compact #floatingTranslateResult {
+            max-height: 56px;
+            font-size: 0.72rem;
+            padding-top: 0.35rem;
+            padding-bottom: 0.35rem;
+        }
+        #floatingAction.is-compact #floatingDragSurface {
+            min-width: 220px;
+            padding: 0.45rem 0.6rem;
+        }
+        /* Styling Visual Kitab Kuning Makna Gandul Pegon Miring */
+        .kitab-kuning-page {
+            background-color: #fef9c3;
+            border: 2px solid #854d0e;
+            box-shadow: inset 0 0 0 4px #fef9c3, inset 0 0 0 5px #a16207;
+            color: #0c0a09;
+            font-family: 'Amiri', serif;
+        }
+        .dark .kitab-kuning-page {
+            background-color: #fef08a;
+            border-color: #a16207;
+            box-shadow: inset 0 0 0 4px #fef08a, inset 0 0 0 5px #ca8a04;
+            color: #0c0a09;
+        }
+        .gandul-word-box {
+            display: inline-flex;
+            flex-direction: column;
+            align-items: center;
+            vertical-align: top;
+            margin: 0 8px 64px 8px;
+            min-width: 58px;
+            position: relative;
+        }
+        .gandul-arab {
+            font-size: 1.75rem;
+            line-height: 1.8;
+            font-weight: 700;
+            white-space: nowrap;
+        }
+        .gandul-pegon {
+            font-size: 0.78rem;
+            line-height: 1.2;
+            color: #1e293b;
+            transform: rotate(-32deg);
+            transform-origin: top right;
+            margin-top: 2px;
+            margin-right: -4px;
+            max-width: 96px;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            white-space: nowrap;
+            direction: rtl;
+        }
+        /* Styling khusus saat mencetak / mengunduh hasil analisis ke PDF */
+        @media print {
+            body * {
+                visibility: hidden;
+            }
+            #analysisResultPanel, #analysisResultPanel * {
+                visibility: visible;
+            }
+            #analysisResultPanel {
+                position: absolute;
+                left: 0;
+                top: 0;
+                width: 100%;
+                border: none !important;
+                box-shadow: none !important;
+                background: #ffffff !important;
+                color: #000000 !important;
+            }
+            #copyAnalysisBtn, #downloadPdfBtn, #closeAnalysisBtn {
+                display: none !important;
+            }
+            .kitab-kuning-page {
+                -webkit-print-color-adjust: exact !important;
+                print-color-adjust: exact !important;
+            }
+        }
+    </style>
+</head>
+<body class="bg-slate-50 text-slate-800 dark:bg-slate-900 dark:text-slate-100 min-h-screen flex flex-col transition-colors duration-200">
+
+    <!-- Navbar -->
+    <header class="bg-white dark:bg-slate-800 border-b border-slate-200 dark:border-slate-700 sticky top-0 z-30">
+        <div class="max-w-5xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between">
+            <div class="flex items-center gap-3">
+                <div class="w-10 h-10 rounded-xl bg-emerald-600 text-white flex items-center justify-center shadow-sm shadow-emerald-600/30">
+                    <i data-lucide="sparkles" class="w-5 h-5"></i>
+                </div>
+                <div>
+                    <h1 class="font-bold text-lg leading-tight tracking-tight">Rozi AI</h1>
+                    <p class="text-xs font-semibold text-slate-600 dark:text-slate-300">Aplikasi Tashkeel dan analisis otomatis</p>
+                </div>
+            </div>
+
+            <div class="flex items-center gap-2">
+                <!-- Tombol Tentang Pengembang -->
+                <button id="openAboutBtn" type="button" class="flex items-center gap-1.5 px-3 py-2 rounded-lg text-sm font-medium text-slate-600 hover:bg-slate-100 dark:text-slate-300 dark:hover:bg-slate-700 transition-colors" title="Tentang Pengembang Aplikasi">
+                    <i data-lucide="info" class="w-4 h-4 text-emerald-600 dark:text-emerald-400"></i>
+                    <span class="hidden sm:inline">Tentang</span>
+                </button>
+                <!-- Tombol Pedoman Pemakaian -->
+                <button id="openGuideBtn" type="button" class="flex items-center gap-1.5 px-3 py-2 rounded-lg text-sm font-medium text-slate-600 hover:bg-slate-100 dark:text-slate-300 dark:hover:bg-slate-700 transition-colors" title="Pedoman Pemakaian Aplikasi">
+                    <i data-lucide="book-open-check" class="w-4 h-4 text-emerald-600 dark:text-emerald-400"></i>
+                    <span class="hidden sm:inline">Panduan</span>
+                </button>
+                <!-- Toggle Tema Gelap/Terang -->
+                <button id="themeToggle" class="p-2 rounded-lg text-slate-500 hover:bg-slate-100 dark:text-slate-400 dark:hover:bg-slate-700 transition-colors" title="Ganti Tema">
+                    <i data-lucide="moon" class="w-5 h-5 hidden dark:block"></i>
+                    <i data-lucide="sun" class="w-5 h-5 block dark:hidden"></i>
+                </button>
+                <!-- Tombol Pengaturan API Key -->
+                <button id="openSettingsBtn" class="flex items-center gap-2 px-3 py-2 rounded-lg text-sm font-medium bg-slate-100 hover:bg-slate-200 dark:bg-slate-700 dark:hover:bg-slate-600 transition-colors">
+                    <i data-lucide="key-round" class="w-4 h-4"></i>
+                    <span class="hidden sm:inline">API Key</span>
+                    <span id="apiStatusDot" class="w-2 h-2 rounded-full bg-rose-500" title="API Key belum diatur"></span>
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <!-- Konten Utama -->
+    <main class="flex-1 max-w-5xl w-full mx-auto px-4 sm:px-6 py-8 flex flex-col gap-6">
+        
+        <!-- Banner Informasi / Panduan Singkat -->
+        <div class="bg-emerald-50 dark:bg-emerald-900/20 border border-emerald-200 dark:border-emerald-800/50 rounded-2xl p-4 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
+            <div class="flex items-start gap-3">
+                <i data-lucide="mouse-pointer-click" class="w-5 h-5 text-emerald-600 dark:text-emerald-400 mt-0.5 shrink-0"></i>
+                <div class="text-sm text-emerald-900 dark:text-emerald-100">
+                    <strong>Cara pakai:</strong> Sorot (blok) huruf atau kalimat bahasa Arab di kotak editor di bawah. Tombol <strong>"Beri Harakat"</strong> akan muncul secara otomatis di atas teks yang disorot.
+                </div>
+            </div>
+            <button id="loadSampleBtn" class="text-xs font-semibold px-3 py-1.5 rounded-lg bg-white dark:bg-slate-800 border border-emerald-200 dark:border-emerald-700 text-emerald-700 dark:text-emerald-300 hover:bg-emerald-100 dark:hover:bg-emerald-900/40 transition-colors shrink-0">
+                Muat Contoh Teks
+            </button>
+        </div>
+
+        <!-- Area Editor -->
+        <div class="relative bg-white dark:bg-slate-800 rounded-2xl shadow-sm border border-slate-200 dark:border-slate-700 flex flex-col overflow-hidden">
+            
+            <!-- Toolbar Editor -->
+            <div class="px-4 py-3 border-b border-slate-200 dark:border-slate-700 bg-slate-50/50 dark:bg-slate-800/50 flex flex-wrap items-center justify-between gap-2">
+                <div class="flex items-center gap-2">
+                    <span class="text-xs font-semibold uppercase tracking-wider text-slate-400 dark:text-slate-500 mr-1">Ukuran Teks</span>
+                    <button id="fontMinusBtn" class="p-1.5 rounded-md hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-600 dark:text-slate-300 transition-colors" title="Perkecil Teks">
+                        <i data-lucide="minus" class="w-4 h-4"></i>
+                    </button>
+                    <button id="fontPlusBtn" class="p-1.5 rounded-md hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-600 dark:text-slate-300 transition-colors" title="Perbesar Teks">
+                        <i data-lucide="plus" class="w-4 h-4"></i>
+                    </button>
+                </div>
+
+                <!-- Input tersembunyi untuk Upload Gambar, Kamera, dan PDF -->
+                <input type="file" id="imageFileInput" accept="image/*" class="hidden">
+                <input type="file" id="cameraFileInput" accept="image/*" capture="environment" class="hidden">
+                <input type="file" id="pdfFileInput" accept="application/pdf" class="hidden">
+
+                <div class="flex flex-wrap items-center gap-2">
+                    <button id="scanCameraBtn" class="flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-xs font-medium bg-slate-100 hover:bg-slate-200 dark:bg-slate-700 dark:hover:bg-slate-600 text-slate-700 dark:text-slate-200 transition-colors" title="Foto teks Arab pakai kamera">
+                        <i data-lucide="camera" class="w-3.5 h-3.5"></i>
+                        <span class="hidden sm:inline">Kamera</span>
+                    </button>
+                    <button id="uploadImageBtn" class="flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-xs font-medium bg-slate-100 hover:bg-slate-200 dark:bg-slate-700 dark:hover:bg-slate-600 text-slate-700 dark:text-slate-200 transition-colors" title="Ambil teks Arab dari gambar/foto">
+                        <i data-lucide="image" class="w-3.5 h-3.5"></i>
+                        <span class="hidden sm:inline">Gambar</span>
+                    </button>
+                    <button id="uploadPdfBtn" class="flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-xs font-medium bg-slate-100 hover:bg-slate-200 dark:bg-slate-700 dark:hover:bg-slate-600 text-slate-700 dark:text-slate-200 transition-colors" title="Ambil teks Arab dari file PDF (Gemini)">
+                        <i data-lucide="file-text" class="w-3.5 h-3.5"></i>
+                        <span class="hidden sm:inline">PDF</span>
+                    </button>
+                    <button id="tashkeelAllBtn" class="flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold bg-emerald-600 hover:bg-emerald-700 text-white transition-colors shadow-sm">
+                        <i data-lucide="wand-2" class="w-3.5 h-3.5"></i>
+                        <span>Harakati Semua</span>
+                    </button>
+                    <button id="toggleFloatingBtn" type="button" aria-pressed="true" class="flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold bg-emerald-100 text-emerald-800 border border-emerald-300 dark:bg-emerald-900/40 dark:text-emerald-200 dark:border-emerald-700 transition-colors" title="Aktifkan atau nonaktifkan kotak mengambang">
+                        <i data-lucide="panel-top-open" class="w-3.5 h-3.5"></i>
+                        <span id="toggleFloatingLabel">Kotak Aktif</span>
+                    </button>
+                    <button id="undoBtn" disabled class="flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium bg-slate-100 hover:bg-slate-200 dark:bg-slate-700 dark:hover:bg-slate-600 disabled:opacity-40 disabled:cursor-not-allowed transition-colors" title="Batalkan perubahan terakhir">
+                        <i data-lucide="undo-2" class="w-3.5 h-3.5"></i>
+                        <span class="hidden sm:inline">Undo</span>
+                    </button>
+                    <button id="copyBtn" class="flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium bg-slate-100 hover:bg-slate-200 dark:bg-slate-700 dark:hover:bg-slate-600 transition-colors" title="Salin semua teks">
+                        <i data-lucide="copy" class="w-3.5 h-3.5"></i>
+                        <span class="hidden sm:inline">Salin</span>
+                    </button>
+                    <button id="clearBtn" class="flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium text-rose-600 hover:bg-rose-50 dark:text-rose-400 dark:hover:bg-rose-900/20 transition-colors" title="Hapus semua teks">
+                        <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
+                    </button>
+                </div>
+            </div>
+
+            <!-- Textarea Arab (RTL) -->
+            <div class="relative flex-1">
+                <textarea 
+                    id="arabicEditor" 
+                    dir="rtl" 
+                    spellcheck="false"
+                    placeholder="اكتب أو الصق النص العربي هنا بدون تشكيل..."
+                    class="w-full min-h-[340px] p-6 sm:p-8 bg-transparent resize-y focus:outline-none font-arabic leading-[2.2] text-3xl text-slate-900 dark:text-slate-100 placeholder:text-slate-300 dark:placeholder:text-slate-600"
+                ></textarea>
+
+                <!-- Floating Button saat teks disorot -->
+                <div id="floatingAction" class="hidden fixed z-40 animate-pop-in">
+                    <div id="floatingDragSurface" class="relative flex flex-col gap-2 p-2.5 rounded-2xl bg-slate-900/95 dark:bg-slate-800/95 text-white shadow-2xl border border-slate-700 backdrop-blur-md min-w-[260px] w-[340px] max-w-[94vw] max-h-[75vh] overflow-hidden cursor-grab active:cursor-grabbing select-none touch-none">
+                        <div class="flex flex-wrap items-center gap-2 pr-1 py-0.5">
+                            <span id="floatingDragHandle" title="Tahan & geser kotak" class="inline-flex items-center justify-center p-1.5 rounded-lg bg-slate-800/90 text-slate-300 hover:text-white border border-slate-700/80 cursor-grab active:cursor-grabbing shrink-0">
+                                <i data-lucide="grip-vertical" class="w-3.5 h-3.5"></i>
+                            </span>
+                            <button id="applyTashkeelBtn" class="flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-semibold transition-all">
+                                <i data-lucide="sparkles" class="w-3.5 h-3.5"></i>
+                                <span>1. Tashkeel Instan</span>
+                            </button>
+                            <button id="floatingTranslateBtn" class="flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-sky-600 hover:bg-sky-500 text-white text-xs font-semibold transition-all">
+                                <i data-lucide="languages" class="w-3.5 h-3.5"></i>
+                                <span>Terjemah</span>
+                            </button>
+                            <button id="floatingResizeToggleBtn" type="button" title="Perkecil / Perbesar kotak" class="p-1.5 rounded-lg text-slate-300 hover:text-white hover:bg-slate-700/80 transition-colors shrink-0">
+                                <i data-lucide="maximize-2" class="w-3.5 h-3.5"></i>
+                            </button>
+                            <button id="floatingCloseBtn" type="button" title="Tutup kotak" class="p-1.5 rounded-lg text-slate-400 hover:text-white hover:bg-rose-600/80 transition-colors shrink-0">
+                                <i data-lucide="x" class="w-4 h-4"></i>
+                            </button>
+                        </div>
+                        <div id="floatingTranslateResult" class="hidden px-2.5 py-2 rounded-xl bg-slate-800/90 dark:bg-slate-900/90 border border-slate-700 text-xs text-slate-100 leading-relaxed flex-1 min-h-[44px] overflow-y-auto select-text"></div>
+                        <div class="flex items-center justify-between pt-0.5 text-[10px] text-slate-400">
+                            <span>Geser area mana saja • Tarik sudut untuk ubah ukuran</span>
+                            <button id="floatingResizeHandle" type="button" title="Tarik untuk memperbesar atau memperkecil" class="inline-flex items-center justify-center w-6 h-6 -mr-1 -mb-1 rounded-tl-lg rounded-br-xl bg-slate-800 hover:bg-emerald-600 text-slate-300 hover:text-white cursor-nwse-resize touch-none transition-colors">
+                                <i data-lucide="move-diagonal-2" class="w-3.5 h-3.5"></i>
+                            </button>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Overlay Loading saat memproses AI -->
+                <div id="loadingOverlay" class="hidden absolute inset-0 bg-white/80 dark:bg-slate-900/80 backdrop-blur-[2px] flex flex-col items-center justify-center gap-3 z-20">
+                    <div class="w-10 h-10 border-4 border-emerald-200 border-t-emerald-600 rounded-full animate-spin"></div>
+                    <p id="loadingText" class="text-sm font-medium text-emerald-800 dark:text-emerald-300">AI sedang memproses...</p>
+                    <button id="cancelRequestBtn" class="mt-1 px-3 py-1 rounded-lg text-xs font-medium bg-slate-200 hover:bg-slate-300 dark:bg-slate-700 dark:hover:bg-slate-600 text-slate-700 dark:text-slate-200 transition-colors">
+                        Batalkan
+                    </button>
+                </div>
+            </div>
+
+            <!-- Baris Status Editor -->
+            <div class="px-4 py-2 border-t border-slate-200 dark:border-slate-700 bg-slate-50/50 dark:bg-slate-800/50 flex items-center justify-between text-xs text-slate-500 dark:text-slate-400">
+                <span id="selectionInfo">Tidak ada teks yang disorot</span>
+                <span id="wordCount">0 kata • 0 karakter</span>
+            </div>
+        </div>
+
+        <!-- Panel 9 Fitur Analisis Lengkap (Ringkas) -->
+        <section class="bg-white dark:bg-slate-800 rounded-2xl shadow-sm border border-slate-200 dark:border-slate-700 p-4">
+            <div class="flex items-center justify-between mb-3">
+                <h2 class="text-sm font-bold flex items-center gap-2 text-slate-800 dark:text-slate-100">
+                    <i data-lucide="book-open" class="w-4 h-4 text-emerald-600"></i>
+                    9 Fitur Analisis
+                </h2>
+                <span class="text-xs text-slate-400 dark:text-slate-500">Sorot teks atau analisis semua</span>
+            </div>
+            <div class="grid grid-cols-2 sm:grid-cols-3 gap-2">
+                <div class="col-span-2 sm:col-span-3 flex flex-wrap items-center gap-1.5 p-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50/60 dark:bg-slate-900/40">
+                    <span class="w-5 h-5 rounded-md bg-emerald-100 dark:bg-emerald-900/50 text-emerald-700 dark:text-emerald-300 flex items-center justify-center shrink-0 text-[11px] font-bold mr-1">1</span>
+                    <span class="text-xs font-semibold text-slate-600 dark:text-slate-300 mr-1">Pilihan Edit Sorot:</span>
+                    <button type="button" data-select-mode="word" class="select-mode-btn px-2.5 py-1 rounded-lg bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-600 hover:border-emerald-500 hover:bg-emerald-50 dark:hover:bg-emerald-900/30 text-xs font-semibold text-slate-700 dark:text-slate-200 transition-colors">
+                        Per Kata
+                    </button>
+                    <button type="button" data-select-mode="sentence" class="select-mode-btn px-2.5 py-1 rounded-lg bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-600 hover:border-emerald-500 hover:bg-emerald-50 dark:hover:bg-emerald-900/30 text-xs font-semibold text-slate-700 dark:text-slate-200 transition-colors">
+                        Per Kalimat
+                    </button>
+                    <button type="button" data-select-mode="paragraph" class="select-mode-btn px-2.5 py-1 rounded-lg bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-600 hover:border-emerald-500 hover:bg-emerald-50 dark:hover:bg-emerald-900/30 text-xs font-semibold text-slate-700 dark:text-slate-200 transition-colors">
+                        Per Paragraf
+                    </button>
+                </div>
+                <button data-analysis-mode="irab" title="2. Analisis I'rab" class="analysis-feature-btn flex items-center gap-2 px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 hover:border-emerald-500 hover:bg-emerald-50 dark:hover:bg-emerald-900/20 text-left text-xs font-semibold transition-colors">
+                    <span class="w-5 h-5 rounded-md bg-emerald-100 dark:bg-emerald-900/50 text-emerald-700 dark:text-emerald-300 flex items-center justify-center shrink-0 text-[11px] font-bold">2</span>
+                    <span class="truncate">Analisis I'rab</span>
+                </button>
+                <button data-analysis-mode="kedudukan" title="3. Kedudukan Kata (Mubtada, Khabar, Fa'il, Maf'ul, dll.)" class="analysis-feature-btn flex items-center gap-2 px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 hover:border-emerald-500 hover:bg-emerald-50 dark:hover:bg-emerald-900/20 text-left text-xs font-semibold transition-colors">
+                    <span class="w-5 h-5 rounded-md bg-emerald-100 dark:bg-emerald-900/50 text-emerald-700 dark:text-emerald-300 flex items-center justify-center shrink-0 text-[11px] font-bold">3</span>
+                    <span class="truncate">Kedudukan Kata</span>
+                </button>
+                <button data-analysis-mode="sharaf" title="4. Wazan & Tashrif (Sharaf)" class="analysis-feature-btn flex items-center gap-2 px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 hover:border-emerald-500 hover:bg-emerald-50 dark:hover:bg-emerald-900/20 text-left text-xs font-semibold transition-colors">
+                    <span class="w-5 h-5 rounded-md bg-emerald-100 dark:bg-emerald-900/50 text-emerald-700 dark:text-emerald-300 flex items-center justify-center shrink-0 text-[11px] font-bold">4</span>
+                    <span class="truncate">Wazan & Tashrif</span>
+                </button>
+                <button data-analysis-mode="kitab_kuning" title="5. Gaya Kitab Kuning (Makna Gandul & Pesantren)" class="analysis-feature-btn flex items-center gap-2 px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 hover:border-emerald-500 hover:bg-emerald-50 dark:hover:bg-emerald-900/20 text-left text-xs font-semibold transition-colors">
+                    <span class="w-5 h-5 rounded-md bg-emerald-100 dark:bg-emerald-900/50 text-emerald-700 dark:text-emerald-300 flex items-center justify-center shrink-0 text-[11px] font-bold">5</span>
+                    <span class="truncate">Makna Gandul</span>
+                </button>
+                <button data-analysis-mode="terjemah" title="6. Terjemah Indonesia sesuai kaidah Nahwu Sharaf" class="analysis-feature-btn flex items-center gap-2 px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 hover:border-emerald-500 hover:bg-emerald-50 dark:hover:bg-emerald-900/20 text-left text-xs font-semibold transition-colors">
+                    <span class="w-5 h-5 rounded-md bg-emerald-100 dark:bg-emerald-900/50 text-emerald-700 dark:text-emerald-300 flex items-center justify-center shrink-0 text-[11px] font-bold">6</span>
+                    <span class="truncate">Terjemah ID</span>
+                </button>
+                <button data-analysis-mode="fikih_syafii" title="7. Konteks Fikih Mazhab Syafi'i" class="analysis-feature-btn flex items-center gap-2 px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 hover:border-emerald-500 hover:bg-emerald-50 dark:hover:bg-emerald-900/20 text-left text-xs font-semibold transition-colors">
+                    <span class="w-5 h-5 rounded-md bg-emerald-100 dark:bg-emerald-900/50 text-emerald-700 dark:text-emerald-300 flex items-center justify-center shrink-0 text-[11px] font-bold">7</span>
+                    <span class="truncate">Fikih Syafi'i</span>
+                </button>
+                <button data-analysis-mode="ibaroh" title="9. Tampilkan Ibaroh (Maktabah Syamilah khusus mazhab Syafi'i)" class="analysis-feature-btn flex items-center gap-2 px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 hover:border-emerald-500 hover:bg-emerald-50 dark:hover:bg-emerald-900/20 text-left text-xs font-semibold transition-colors">
+                    <span class="w-5 h-5 rounded-md bg-emerald-100 dark:bg-emerald-900/50 text-emerald-700 dark:text-emerald-300 flex items-center justify-center shrink-0 text-[11px] font-bold">9</span>
+                    <span class="truncate">Ibaroh Syamilah</span>
+                </button>
+                <button data-analysis-mode="semua" title="8. Semua Analisis Lengkap (termasuk ibaroh Maktabah Syamilah Syafi'i)" class="analysis-feature-btn col-span-2 sm:col-span-3 flex items-center justify-center gap-2 px-3 py-2 rounded-xl border border-amber-300 dark:border-amber-700 bg-amber-50 hover:bg-amber-100 dark:bg-amber-900/30 dark:hover:bg-amber-900/50 text-amber-800 dark:text-amber-300 text-xs font-bold transition-colors">
+                    <span class="w-5 h-5 rounded-md bg-amber-500 text-white flex items-center justify-center shrink-0 text-[11px] font-bold">8</span>
+                    <span>Semua Analisis Lengkap</span>
+                </button>
+            </div>
+        </section>
+
+        <!-- Panel Hasil Analisis -->
+        <section id="analysisResultPanel" class="hidden bg-white dark:bg-slate-800 rounded-2xl shadow-sm border border-slate-200 dark:border-slate-700 overflow-hidden">
+            <div class="px-5 py-3.5 border-b border-slate-200 dark:border-slate-700 bg-slate-50/70 dark:bg-slate-800/70 flex items-center justify-between gap-2">
+                <h3 id="analysisResultTitle" class="font-bold text-sm text-emerald-700 dark:text-emerald-400">Hasil Analisis</h3>
+                <div class="flex items-center gap-2">
+                    <button id="downloadPdfBtn" class="flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-xs font-medium bg-emerald-600 hover:bg-emerald-700 text-white transition-colors" title="Simpan hasil analisis sebagai PDF">
+                        <i data-lucide="file-down" class="w-3.5 h-3.5"></i>
+                        <span>Unduh PDF</span>
+                    </button>
+                    <button id="copyAnalysisBtn" class="flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-xs font-medium bg-slate-200 hover:bg-slate-300 dark:bg-slate-700 dark:hover:bg-slate-600 transition-colors">
+                        <i data-lucide="copy" class="w-3.5 h-3.5"></i>
+                        <span>Salin</span>
+                    </button>
+                    <button id="closeAnalysisBtn" class="p-1 rounded-lg hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-500 transition-colors" title="Tutup">
+                        <i data-lucide="x" class="w-4 h-4"></i>
+                    </button>
+                </div>
+            </div>
+            <div class="p-5 sm:p-6">
+                <!-- Area Visual Kitab Kuning (khusus fitur 5. Makna Gandul) -->
+                <div id="gandulVisualContainer" class="hidden mb-5"></div>
+                <div id="analysisResultContent" class="whitespace-pre-wrap text-sm leading-relaxed text-slate-800 dark:text-slate-200 font-sans"></div>
+
+                <!-- Fitur Tanya Jawab Lanjutan (Chat ala ChatGPT) -->
+                <div id="followUpChatSection" class="mt-6 pt-5 border-t border-slate-200 dark:border-slate-700">
+                    <div class="flex items-center gap-2 mb-3">
+                        <i data-lucide="message-square-more" class="w-4 h-4 text-emerald-600 dark:text-emerald-400"></i>
+                        <h4 class="text-sm font-bold text-slate-800 dark:text-slate-100">Tanya Jawab Lanjutan (Perdalam Analisis)</h4>
+                    </div>
+                    <div id="chatMessagesContainer" class="space-y-3 mb-3 max-h-96 overflow-y-auto pr-1"></div>
+                    <form id="followUpChatForm" class="flex items-center gap-2">
+                        <input
+                            type="text"
+                            id="followUpChatInput"
+                            placeholder="Tanyakan sesuatu tentang hasil analisis ini... (misal: kenapa dibaca rafa'?)"
+                            class="flex-1 px-3.5 py-2.5 rounded-xl border border-slate-300 dark:border-slate-600 bg-slate-50 dark:bg-slate-900 focus:outline-none focus:ring-2 focus:ring-emerald-500 text-sm text-slate-800 dark:text-slate-100"
+                        >
+                        <button
+                            type="submit"
+                            id="followUpSendBtn"
+                            class="flex items-center gap-1.5 px-4 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 disabled:opacity-50 text-white text-sm font-semibold transition-colors shrink-0"
+                        >
+                            <i data-lucide="send" class="w-4 h-4"></i>
+                            <span class="hidden sm:inline">Kirim</span>
+                        </button>
+                    </form>
+                </div>
+            </div>
+        </section>
+    </main>
+
+    <!-- Modal Pengaturan API Key -->
+    <div id="settingsModal" class="hidden fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/50 backdrop-blur-sm">
+        <div class="bg-white dark:bg-slate-800 rounded-2xl shadow-2xl border border-slate-200 dark:border-slate-700 w-full max-w-md overflow-hidden">
+            <div class="px-6 py-4 border-b border-slate-200 dark:border-slate-700 flex items-center justify-between">
+                <h2 class="font-bold text-lg flex items-center gap-2">
+                    <i data-lucide="settings" class="w-5 h-5 text-emerald-600"></i>
+                    Pengaturan AI (Gemini / OpenAI)
+                </h2>
+                <button id="closeSettingsBtn" class="p-1 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-700 text-slate-400">
+                    <i data-lucide="x" class="w-5 h-5"></i>
+                </button>
+            </div>
+            
+            <div class="p-6 flex flex-col gap-4">
+                <div>
+                    <label for="providerSelect" class="block text-sm font-medium mb-1.5">Pilih Provider AI</label>
+                    <select 
+                        id="providerSelect" 
+                        class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-900 focus:outline-none focus:ring-2 focus:ring-emerald-500 text-sm"
+                    >
+                        <option value="gemini">Google Gemini (Gratis dari Google AI Studio)</option>
+                        <option value="openai">OpenAI / ChatGPT (Berbayar / Perlu Saldo)</option>
+                    </select>
+                </div>
+
+                <div>
+                    <label id="apiKeyLabel" for="apiKeyInput" class="block text-sm font-medium mb-1.5">Gemini API Key</label>
+                    <input 
+                        type="password" 
+                        id="apiKeyInput" 
+                        placeholder="AQ... atau AIza..." 
+                        class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-900 focus:outline-none focus:ring-2 focus:ring-emerald-500 text-sm font-mono"
+                    >
+                    <p id="apiKeyHint" class="text-xs text-slate-500 dark:text-slate-400 mt-1.5">
+                        Ambil gratis di <a href="https://aistudio.google.com/app/apikey" target="_blank" class="text-emerald-600 dark:text-emerald-400 underline">aistudio.google.com/app/apikey</a>. Disimpan lokal di browser Anda (<code>localStorage</code>).
+                    </p>
+                    <!-- Kotak Status Tes Koneksi API -->
+                    <div id="apiTestResult" class="hidden mt-3 p-3 rounded-xl text-xs font-medium border"></div>
+                </div>
+
+                <div>
+                    <label for="modelSelect" class="block text-sm font-medium mb-1.5">Pilih Model</label>
+                    <select 
+                        id="modelSelect" 
+                        class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-900 focus:outline-none focus:ring-2 focus:ring-emerald-500 text-sm"
+                    >
+                        <option value="gemini-3.5-flash-lite">gemini-3.5-flash-lite (Cepat & Ringan)</option>
+                        <option value="gemini-3.8-flash">gemini-3.8-flash (Terbaru)</option>
+                    </select>
+                </div>
+            </div>
+
+            <div class="px-6 py-4 bg-slate-50 dark:bg-slate-800/80 border-t border-slate-200 dark:border-slate-700 flex items-center justify-between gap-2">
+                <button id="testApiKeyBtn" class="px-3.5 py-2 rounded-xl text-xs font-semibold bg-slate-200 hover:bg-slate-300 dark:bg-slate-700 dark:hover:bg-slate-600 text-slate-800 dark:text-slate-100 transition-colors flex items-center gap-1.5">
+                    <i data-lucide="activity" class="w-3.5 h-3.5"></i>
+                    <span>Tes Koneksi</span>
+                </button>
+                <div class="flex items-center gap-2">
+                    <button id="cancelSettingsBtn" class="px-4 py-2 rounded-xl text-sm font-medium hover:bg-slate-200 dark:hover:bg-slate-700 transition-colors">
+                        Batal
+                    </button>
+                    <button id="saveSettingsBtn" class="px-4 py-2 rounded-xl text-sm font-medium bg-emerald-600 hover:bg-emerald-700 text-white transition-colors">
+                        Simpan Pengaturan
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Modal Pedoman Pemakaian Aplikasi -->
+    <div id="guideModal" class="hidden fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/50 backdrop-blur-sm">
+        <div class="bg-white dark:bg-slate-800 rounded-2xl shadow-2xl border border-slate-200 dark:border-slate-700 w-full max-w-2xl max-h-[85vh] flex flex-col overflow-hidden">
+            <div class="px-5 py-4 border-b border-slate-200 dark:border-slate-700 flex items-center justify-between shrink-0 bg-emerald-50/60 dark:bg-emerald-900/20">
+                <h2 class="font-bold text-base sm:text-lg flex items-center gap-2 text-emerald-800 dark:text-emerald-300">
+                    <i data-lucide="book-open-check" class="w-5 h-5"></i>
+                    Pedoman Pemakaian Rozi AI
+                </h2>
+                <button id="closeGuideBtn" type="button" class="p-1.5 rounded-lg hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-500 dark:text-slate-400 transition-colors" title="Tutup Panduan">
+                    <i data-lucide="x" class="w-5 h-5"></i>
+                </button>
+            </div>
+
+            <div class="p-5 sm:p-6 overflow-y-auto space-y-4 text-sm text-slate-700 dark:text-slate-200 leading-relaxed">
+                <div class="p-3.5 rounded-xl bg-slate-50 dark:bg-slate-900/60 border border-slate-200 dark:border-slate-700">
+                    <h3 class="font-bold text-slate-900 dark:text-white flex items-center gap-2 mb-1.5">
+                        <span class="w-5 h-5 rounded-full bg-emerald-600 text-white text-xs flex items-center justify-center">1</span>
+                        Pengaturan Awal (API Key)
+                    </h3>
+                    <ul class="list-disc pl-5 space-y-1 text-xs sm:text-sm">
+                        <li>Klik tombol <strong>API Key</strong> di pojok kanan atas.</li>
+                        <li>Pilih provider <strong>Google Gemini</strong> (disarankan, gratis dari Google AI Studio) atau <strong>OpenAI</strong>.</li>
+                        <li>Tempel API Key Anda, klik <strong>Tes Koneksi</strong> untuk memastikan aktif, lalu klik <strong>Simpan Pengaturan</strong>.</li>
+                        <li>Titik status akan berubah dari <span class="text-rose-600 font-semibold">merah</span> menjadi <span class="text-emerald-600 font-semibold">hijau</span>. Key hanya tersimpan aman di browser Anda.</li>
+                    </ul>
+                </div>
+
+                <div class="p-3.5 rounded-xl bg-slate-50 dark:bg-slate-900/60 border border-slate-200 dark:border-slate-700">
+                    <h3 class="font-bold text-slate-900 dark:text-white flex items-center gap-2 mb-1.5">
+                        <span class="w-5 h-5 rounded-full bg-emerald-600 text-white text-xs flex items-center justify-center">2</span>
+                        Memasukkan Teks Arab (Ketik / Kamera / Gambar / PDF)
+                    </h3>
+                    <ul class="list-disc pl-5 space-y-1 text-xs sm:text-sm">
+                        <li>Anda dapat mengetik atau menempel teks Arab langsung di kotak editor, atau klik <strong>Muat Contoh Teks</strong> untuk mencoba.</li>
+                        <li>Gunakan tombol <strong>Kamera</strong> atau <strong>Gambar</strong> di toolbar untuk memindai teks Arab dari foto kitab.</li>
+                        <li>Gunakan tombol <strong>PDF</strong> untuk mengekstrak teks Arab langsung dari dokumen PDF (didukung oleh Gemini).</li>
+                    </ul>
+                </div>
+
+                <div class="p-3.5 rounded-xl bg-slate-50 dark:bg-slate-900/60 border border-slate-200 dark:border-slate-700">
+                    <h3 class="font-bold text-slate-900 dark:text-white flex items-center gap-2 mb-1.5">
+                        <span class="w-5 h-5 rounded-full bg-emerald-600 text-white text-xs flex items-center justify-center">3</span>
+                        Menyorot Teks &amp; Kotak Mengambang
+                    </h3>
+                    <ul class="list-disc pl-5 space-y-1 text-xs sm:text-sm">
+                        <li>Blok/sorot teks di editor, atau gunakan tombol bantu <strong>Per Kata</strong>, <strong>Per Kalimat</strong>, atau <strong>Per Paragraf</strong>.</li>
+                        <li><strong>Kotak Mengambang</strong> menyediakan tombol cepat <em>1. Tashkeel Instan</em> dan <em>Terjemah</em>.</li>
+                        <li>Anda dapat <strong>menggeser (drag)</strong> kotak dari area kosong/gagang titik-titik, <strong>memperbesar/memperkecil</strong> lewat tombol ukuran atau menarik sudut kanan bawah, serta mengaktifkan/mematikannya dari tombol <strong>Kotak Aktif / Kotak Off</strong> di toolbar.</li>
+                    </ul>
+                </div>
+
+                <div class="p-3.5 rounded-xl bg-slate-50 dark:bg-slate-900/60 border border-slate-200 dark:border-slate-700">
+                    <h3 class="font-bold text-slate-900 dark:text-white flex items-center gap-2 mb-1.5">
+                        <span class="w-5 h-5 rounded-full bg-emerald-600 text-white text-xs flex items-center justify-center">4</span>
+                        Menggunakan 9 Fitur Analisis
+                    </h3>
+                    <ul class="list-disc pl-5 space-y-1 text-xs sm:text-sm">
+                        <li>Pilih salah satu fitur di panel <strong>9 Fitur Analisis</strong>: <em>Analisis I'rab</em>, <em>Kedudukan Kata</em>, <em>Wazan &amp; Tashrif</em>, <em>Makna Gandul (Kitab Kuning)</em>, <em>Terjemah ID</em>, <em>Fikih Syafi'i</em>, <em>Ibaroh Syamilah</em>, atau <em>Semua Analisis Lengkap</em>.</li>
+                        <li>Jika ada teks yang disorot, AI hanya menganalisis teks tersebut. Jika tidak ada sorotan, AI menganalisis seluruh isi editor.</li>
+                    </ul>
+                </div>
+
+                <div class="p-3.5 rounded-xl bg-slate-50 dark:bg-slate-900/60 border border-slate-200 dark:border-slate-700">
+                    <h3 class="font-bold text-slate-900 dark:text-white flex items-center gap-2 mb-1.5">
+                        <span class="w-5 h-5 rounded-full bg-emerald-600 text-white text-xs flex items-center justify-center">5</span>
+                        Tanya Jawab Lanjutan, Undo &amp; Ekspor PDF
+                    </h3>
+                    <ul class="list-disc pl-5 space-y-1 text-xs sm:text-sm">
+                        <li>Di bawah hasil analisis terdapat kolom <strong>Tanya Jawab Lanjutan</strong> untuk memperdalam pemahaman Anda (seperti chat).</li>
+                        <li>Gunakan tombol <strong>Unduh PDF</strong> atau <strong>Salin</strong> untuk menyimpan hasil analisis.</li>
+                        <li>Gunakan tombol <strong>Undo</strong> di toolbar jika ingin membatalkan perubahan teks terakhir di editor.</li>
+                    </ul>
+                </div>
+            </div>
+
+            <div class="px-5 py-3.5 bg-slate-50 dark:bg-slate-800/80 border-t border-slate-200 dark:border-slate-700 flex items-center justify-end shrink-0">
+                <button id="okGuideBtn" type="button" class="px-5 py-2 rounded-xl text-sm font-semibold bg-emerald-600 hover:bg-emerald-700 text-white transition-colors">
+                    Mengerti
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Modal Tentang Pengembang -->
+    <div id="aboutModal" class="hidden fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/50 backdrop-blur-sm">
+        <div class="bg-white dark:bg-slate-800 rounded-2xl shadow-2xl border border-slate-200 dark:border-slate-700 w-full max-w-md max-h-[85vh] flex flex-col overflow-hidden">
+            <div class="px-5 py-4 border-b border-slate-200 dark:border-slate-700 flex items-center justify-between shrink-0 bg-emerald-50/60 dark:bg-emerald-900/20">
+                <h2 class="font-bold text-base sm:text-lg flex items-center gap-2 text-emerald-800 dark:text-emerald-300">
+                    <i data-lucide="info" class="w-5 h-5"></i>
+                    Tentang Rozi AI
+                </h2>
+                <button id="closeAboutBtn" type="button" class="p-1.5 rounded-lg hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-500 dark:text-slate-400 transition-colors" title="Tutup">
+                    <i data-lucide="x" class="w-5 h-5"></i>
+                </button>
+            </div>
+
+            <div class="p-5 sm:p-6 overflow-y-auto space-y-4 text-sm text-slate-700 dark:text-slate-200 leading-relaxed">
+                <div class="flex items-center gap-3 p-3.5 rounded-xl bg-slate-50 dark:bg-slate-900/60 border border-slate-200 dark:border-slate-700">
+                    <div class="w-12 h-12 rounded-xl bg-emerald-600 text-white flex items-center justify-center shrink-0 shadow-sm">
+                        <i data-lucide="sparkles" class="w-6 h-6"></i>
+                    </div>
+                    <div>
+                        <h3 class="font-bold text-base text-slate-900 dark:text-white leading-tight">Rozi AI</h3>
+                        <p class="text-xs text-slate-500 dark:text-slate-400">Aplikasi Tashkeel &amp; Analisis Bahasa Arab Otomatis</p>
+                        <p class="text-[11px] font-semibold text-emerald-600 dark:text-emerald-400 mt-0.5">Versi 1.0.0 • 2026 • Pendidikan</p>
+                    </div>
+                </div>
+
+                <div class="p-3.5 rounded-xl bg-slate-50 dark:bg-slate-900/60 border border-slate-200 dark:border-slate-700 space-y-2 text-xs sm:text-sm">
+                    <h4 class="font-bold text-slate-900 dark:text-white">Profil Pengembang</h4>
+                    <div class="grid grid-cols-[110px_1fr] gap-y-1.5 text-slate-600 dark:text-slate-300">
+                        <span class="font-medium text-slate-500 dark:text-slate-400">Pengembang</span>
+                        <span class="font-semibold text-slate-900 dark:text-white">Khoirur Rozi</span>
+                        <span class="font-medium text-slate-500 dark:text-slate-400">Peran</span>
+                        <span>Pencetus Ide &amp; Pengembang</span>
+                        <span class="font-medium text-slate-500 dark:text-slate-400">Instansi</span>
+                        <span>Pribadi</span>
+                        <span class="font-medium text-slate-500 dark:text-slate-400">Kota</span>
+                        <span>Lamongan, Jawa Timur, Indonesia</span>
+                        <span class="font-medium text-slate-500 dark:text-slate-400">Email</span>
+                        <a href="mailto:khoirulrozi454@gmail.com" class="text-emerald-600 dark:text-emerald-400 hover:underline break-all">khoirulrozi454@gmail.com</a>
+                    </div>
+                </div>
+
+                <div class="text-xs text-slate-600 dark:text-slate-300">
+                    <p><strong>Tujuan:</strong> Membantu santri, pelajar, pengajar, dan peneliti memahami teks bahasa Arab serta literatur klasik (kitab kuning) secara lebih cepat, akurat, dan interaktif.</p>
+                </div>
+
+                <div class="pt-2 border-t border-slate-200 dark:border-slate-700 text-center text-[11px] text-slate-500 dark:text-slate-400">
+                    © 2026 <strong>Rozi AI</strong> — Dikembangkan oleh Khoirur Rozi.
+                </div>
+            </div>
+
+            <div class="px-5 py-3.5 bg-slate-50 dark:bg-slate-800/80 border-t border-slate-200 dark:border-slate-700 flex items-center justify-end shrink-0">
+                <button id="okAboutBtn" type="button" class="px-5 py-2 rounded-xl text-sm font-semibold bg-emerald-600 hover:bg-emerald-700 text-white transition-colors">
+                    Tutup
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Container Notifikasi Toast -->
+    <div id="toastContainer" class="fixed bottom-5 right-5 z-50 flex flex-col gap-2 pointer-events-none"></div>
+
+    <script>
+        // Inisialisasi ikon Lucide
+        lucide.createIcons();
+
+        // Referensi Elemen DOM
+        const editor = document.getElementById('arabicEditor');
+        const floatingAction = document.getElementById('floatingAction');
+        const floatingDragSurface = document.getElementById('floatingDragSurface');
+        const floatingResizeToggleBtn = document.getElementById('floatingResizeToggleBtn');
+        const floatingResizeHandle = document.getElementById('floatingResizeHandle');
+        const floatingCloseBtn = document.getElementById('floatingCloseBtn');
+        const applyTashkeelBtn = document.getElementById('applyTashkeelBtn');
+        const floatingTranslateBtn = document.getElementById('floatingTranslateBtn');
+        const floatingTranslateResult = document.getElementById('floatingTranslateResult');
+        const tashkeelAllBtn = document.getElementById('tashkeelAllBtn');
+        const toggleFloatingBtn = document.getElementById('toggleFloatingBtn');
+        const toggleFloatingLabel = document.getElementById('toggleFloatingLabel');
+        const loadingOverlay = document.getElementById('loadingOverlay');
+        const cancelRequestBtn = document.getElementById('cancelRequestBtn');
+        const selectionInfo = document.getElementById('selectionInfo');
+        const wordCount = document.getElementById('wordCount');
+        const undoBtn = document.getElementById('undoBtn');
+        const copyBtn = document.getElementById('copyBtn');
+        const clearBtn = document.getElementById('clearBtn');
+        const loadSampleBtn = document.getElementById('loadSampleBtn');
+        const fontPlusBtn = document.getElementById('fontPlusBtn');
+        const fontMinusBtn = document.getElementById('fontMinusBtn');
+        const themeToggle = document.getElementById('themeToggle');
+        const loadingText = document.getElementById('loadingText');
+        const scanCameraBtn = document.getElementById('scanCameraBtn');
+        const uploadImageBtn = document.getElementById('uploadImageBtn');
+        const uploadPdfBtn = document.getElementById('uploadPdfBtn');
+        const imageFileInput = document.getElementById('imageFileInput');
+        const cameraFileInput = document.getElementById('cameraFileInput');
+        const pdfFileInput = document.getElementById('pdfFileInput');
+        const analysisResultPanel = document.getElementById('analysisResultPanel');
+        const analysisResultTitle = document.getElementById('analysisResultTitle');
+        const gandulVisualContainer = document.getElementById('gandulVisualContainer');
+        const analysisResultContent = document.getElementById('analysisResultContent');
+        const downloadPdfBtn = document.getElementById('downloadPdfBtn');
+        const copyAnalysisBtn = document.getElementById('copyAnalysisBtn');
+        const closeAnalysisBtn = document.getElementById('closeAnalysisBtn');
+        const chatMessagesContainer = document.getElementById('chatMessagesContainer');
+        const followUpChatForm = document.getElementById('followUpChatForm');
+        const followUpChatInput = document.getElementById('followUpChatInput');
+        const followUpSendBtn = document.getElementById('followUpSendBtn');
+        const analysisFeatureBtns = document.querySelectorAll('.analysis-feature-btn, .quick-analysis-btn');
+        const selectModeBtns = document.querySelectorAll('.select-mode-btn');
+
+        // Modal Pengaturan
+        const settingsModal = document.getElementById('settingsModal');
+        const openSettingsBtn = document.getElementById('openSettingsBtn');
+        const closeSettingsBtn = document.getElementById('closeSettingsBtn');
+        const cancelSettingsBtn = document.getElementById('cancelSettingsBtn');
+        const saveSettingsBtn = document.getElementById('saveSettingsBtn');
+        const guideModal = document.getElementById('guideModal');
+        const openGuideBtn = document.getElementById('openGuideBtn');
+        const closeGuideBtn = document.getElementById('closeGuideBtn');
+        const okGuideBtn = document.getElementById('okGuideBtn');
+        const aboutModal = document.getElementById('aboutModal');
+        const openAboutBtn = document.getElementById('openAboutBtn');
+        const closeAboutBtn = document.getElementById('closeAboutBtn');
+        const okAboutBtn = document.getElementById('okAboutBtn');
+        const testApiKeyBtn = document.getElementById('testApiKeyBtn');
+        const apiTestResult = document.getElementById('apiTestResult');
+        const providerSelect = document.getElementById('providerSelect');
+        const apiKeyLabel = document.getElementById('apiKeyLabel');
+        const apiKeyHint = document.getElementById('apiKeyHint');
+        const apiKeyInput = document.getElementById('apiKeyInput');
+        const modelSelect = document.getElementById('modelSelect');
+        const apiStatusDot = document.getElementById('apiStatusDot');
+
+        // State Aplikasi
+        let selectedProvider = localStorage.getItem('tashkeel_ai_provider') || 'gemini';
+        let apiKey = localStorage.getItem(selectedProvider === 'gemini' ? 'tashkeel_gemini_key' : 'tashkeel_openai_key') || '';
+        let storedModel = localStorage.getItem('tashkeel_ai_model');
+        if (storedModel === 'gemini-2.0-flash' || storedModel === 'gemini-2.5-flash' || storedModel === 'gemini-3.8-flash') {
+            storedModel = 'gemini-3.5-flash-lite';
+            localStorage.setItem('tashkeel_ai_model', storedModel);
+        }
+        let selectedModel = storedModel || (selectedProvider === 'gemini' ? 'gemini-3.5-flash-lite' : 'gpt-4o-mini');
+        let undoStack = [];
+        let currentFontSize = 30; // px
+        let lastSelection = { start: 0, end: 0, text: '' };
+        let activeAbortController = null;
+        let currentAnalysisContext = { title: '', arabicText: '', resultText: '', history: [] };
+        let floatingPinned = false;
+        let floatingDragging = false;
+        let floatingEnabled = localStorage.getItem('tashkeel_floating_enabled') !== 'false';
+        // Contoh Teks Arab tanpa harakat
+        const SAMPLE_TEXT = `العلم نور والجهل ظلام. طلب العلم فريضة على كل مسلم ومسلمة. بسم الله الرحمن الرحيم، الحمد لله رب العالمين، والصلاة والسلام على أشرف الأنبياء والمرسلين.`;
+
+        // Fungsi menampilkan Toast Notification (Pengganti alert)
+        function showToast(message, type = 'success') {
+            const toastContainer = document.getElementById('toastContainer');
+            const toast = document.createElement('div');
+            
+            const colors = {
+                success: 'bg-emerald-600 text-white',
+                error: 'bg-rose-600 text-white',
+                info: 'bg-slate-800 text-white dark:bg-slate-700'
+            };
+
+            toast.className = `${colors[type] || colors.info} px-4 py-3 rounded-xl shadow-lg text-sm font-medium flex items-center gap-2 pointer-events-auto transition-all duration-300 translate-y-2 opacity-0`;
+            toast.innerHTML = `<span>${message}</span>`;
+            
+            toastContainer.appendChild(toast);
+            requestAnimationFrame(() => {
+                toast.classList.remove('translate-y-2', 'opacity-0');
+            });
+
+            setTimeout(() => {
+                toast.classList.add('opacity-0', 'translate-y-2');
+                setTimeout(() => toast.remove(), 300);
+            }, 3200);
+        }
+
+        // Perbarui indikator status API Key
+        function updateApiStatus() {
+            const isValid = selectedProvider === 'gemini'
+                ? (apiKey && apiKey.length > 10)
+                : (apiKey && apiKey.startsWith('sk-'));
+
+            if (isValid) {
+                apiStatusDot.classList.remove('bg-rose-500');
+                apiStatusDot.classList.add('bg-emerald-500');
+                apiStatusDot.title = `API Key ${selectedProvider === 'gemini' ? 'Gemini' : 'OpenAI'} tersimpan`;
+            } else {
+                apiStatusDot.classList.remove('bg-emerald-500');
+                apiStatusDot.classList.add('bg-rose-500');
+                apiStatusDot.title = 'API Key belum diatur';
+            }
+        }
+
+        // Perbarui tampilan opsi model & petunjuk sesuai provider
+        function syncProviderUI(provider, keepCurrentKey = false) {
+            if (provider === 'gemini') {
+                apiKeyLabel.textContent = 'Gemini API Key';
+                apiKeyInput.placeholder = 'AQ... atau AIza...';
+                apiKeyHint.innerHTML = 'Ambil gratis di <a href="https://aistudio.google.com/app/apikey" target="_blank" class="text-emerald-600 dark:text-emerald-400 underline">aistudio.google.com/app/apikey</a>. Disimpan lokal di browser Anda (<code>localStorage</code>).';
+                modelSelect.innerHTML = `
+                    <option value="gemini-3.5-flash-lite">gemini-3.5-flash-lite (Cepat & Ringan)</option>
+                    <option value="gemini-3.8-flash">gemini-3.8-flash (Terbaru)</option>
+                `;
+                if (!keepCurrentKey) {
+                    apiKeyInput.value = localStorage.getItem('tashkeel_gemini_key') || '';
+                }
+            } else {
+                apiKeyLabel.textContent = 'OpenAI API Key';
+                apiKeyInput.placeholder = 'sk-...';
+                apiKeyHint.innerHTML = 'API Key disimpan lokal di browser Anda (<code>localStorage</code>) dan hanya dikirim langsung ke server OpenAI.';
+                modelSelect.innerHTML = `
+                    <option value="gpt-4o-mini">gpt-4o-mini (Cepat & Hemat)</option>
+                    <option value="gpt-4o">gpt-4o (Paling Akurat untuk Nahwu/Sharaf)</option>
+                    <option value="gpt-3.5-turbo">gpt-3.5-turbo</option>
+                `;
+                if (!keepCurrentKey) {
+                    apiKeyInput.value = localStorage.getItem('tashkeel_openai_key') || '';
+                }
+            }
+            const savedModel = localStorage.getItem('tashkeel_ai_model');
+            if (savedModel && [...modelSelect.options].some(opt => opt.value === savedModel)) {
+                modelSelect.value = savedModel;
+            }
+        }
+
+        // Inisialisasi awal
+        providerSelect.value = selectedProvider;
+        syncProviderUI(selectedProvider, true);
+        apiKeyInput.value = apiKey;
+        updateApiStatus();
+
+        providerSelect.addEventListener('change', () => {
+            apiTestResult.classList.add('hidden');
+            syncProviderUI(providerSelect.value, false);
+        });
+
+        // Kontrol Modal Pengaturan
+        function openSettings() {
+            providerSelect.value = selectedProvider;
+            syncProviderUI(selectedProvider, false);
+            apiKeyInput.value = apiKey;
+            apiTestResult.classList.add('hidden');
+            settingsModal.classList.remove('hidden');
+        }
+        function closeSettings() {
+            settingsModal.classList.add('hidden');
+        }
+
+        // Kontrol Modal Pedoman Pemakaian
+        function openGuide() {
+            if (guideModal) guideModal.classList.remove('hidden');
+        }
+        function closeGuide() {
+            if (guideModal) guideModal.classList.add('hidden');
+        }
+        if (openGuideBtn) openGuideBtn.addEventListener('click', openGuide);
+        if (closeGuideBtn) closeGuideBtn.addEventListener('click', closeGuide);
+        if (okGuideBtn) okGuideBtn.addEventListener('click', closeGuide);
+        if (guideModal) {
+            guideModal.addEventListener('click', (e) => {
+                if (e.target === guideModal) closeGuide();
+            });
+        }
+
+        // Kontrol Modal Tentang Pengembang
+        function openAbout() {
+            if (aboutModal) aboutModal.classList.remove('hidden');
+        }
+        function closeAbout() {
+            if (aboutModal) aboutModal.classList.add('hidden');
+        }
+        if (openAboutBtn) openAboutBtn.addEventListener('click', openAbout);
+        if (closeAboutBtn) closeAboutBtn.addEventListener('click', closeAbout);
+        if (okAboutBtn) okAboutBtn.addEventListener('click', closeAbout);
+        if (aboutModal) {
+            aboutModal.addEventListener('click', (e) => {
+                if (e.target === aboutModal) closeAbout();
+            });
+        }
+
+        document.addEventListener('keydown', (e) => {
+            if (e.key === 'Escape' && guideModal && !guideModal.classList.contains('hidden')) {
+                closeGuide();
+            }
+            if (e.key === 'Escape' && aboutModal && !aboutModal.classList.contains('hidden')) {
+                closeAbout();
+            }
+        });
+
+        // Pasang event listener untuk membuka, menutup, dan menyimpan Modal API Key
+        openSettingsBtn.addEventListener('click', openSettings);
+        closeSettingsBtn.addEventListener('click', closeSettings);
+        cancelSettingsBtn.addEventListener('click', closeSettings);
+        settingsModal.addEventListener('click', (e) => {
+            if (e.target === settingsModal) closeSettings();
+        });
+
+        saveSettingsBtn.addEventListener('click', () => {
+            selectedProvider = providerSelect.value;
+            // Bersihkan spasi dan karakter non-ASCII yang tidak sengaja ikut tersalin
+            const cleanKey = apiKeyInput.value.replace(/[^\x21-\x7E]/g, '').trim();
+            apiKey = cleanKey;
+            selectedModel = modelSelect.value;
+
+            localStorage.setItem('tashkeel_ai_provider', selectedProvider);
+            localStorage.setItem('tashkeel_ai_model', selectedModel);
+            if (selectedProvider === 'gemini') {
+                localStorage.setItem('tashkeel_gemini_key', apiKey);
+            } else {
+                localStorage.setItem('tashkeel_openai_key', apiKey);
+            }
+
+            updateApiStatus();
+            closeSettings();
+            showToast('Pengaturan AI berhasil disimpan.', 'success');
+        });
+
+        // Fungsi riwayat Undo
+        function pushUndo(snapshot) {
+            if (typeof snapshot !== 'string') return;
+            if (undoStack[undoStack.length - 1] !== snapshot) {
+                undoStack.push(snapshot);
+                if (undoStack.length > 30) undoStack.shift();
+            }
+            undoBtn.disabled = undoStack.length === 0;
+        }
+
+        // Perbarui statistik kata & karakter
+        function updateStats() {
+            const text = editor.value || '';
+            const trimmed = text.trim();
+            const words = trimmed ? trimmed.split(/\s+/).length : 0;
+            wordCount.textContent = `${words} kata • ${text.length} karakter`;
+        }
+
+        // Sembunyikan kotak mengambang & reset status pinned
+        function hideFloatingButton() {
+            floatingPinned = false;
+            floatingDragging = false;
+            floatingAction.classList.add('hidden');
+        }
+
+        // Perbarui tampilan tombol aktif/nonaktif kotak mengambang
+        function syncFloatingToggleUI() {
+            if (!toggleFloatingBtn || !toggleFloatingLabel) return;
+            toggleFloatingBtn.setAttribute('aria-pressed', String(floatingEnabled));
+            if (floatingEnabled) {
+                toggleFloatingLabel.textContent = 'Kotak Aktif';
+                toggleFloatingBtn.className = 'flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold bg-emerald-100 text-emerald-800 border border-emerald-300 dark:bg-emerald-900/40 dark:text-emerald-200 dark:border-emerald-700 transition-colors';
+            } else {
+                toggleFloatingLabel.textContent = 'Kotak Off';
+                toggleFloatingBtn.className = 'flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium bg-slate-100 text-slate-600 border border-slate-300 dark:bg-slate-700 dark:text-slate-300 dark:border-slate-600 transition-colors';
+            }
+        }
+
+        // Tampilkan kotak mengambang di posisi aman dalam viewport
+        function showFloatingButton(anchorX, anchorY) {
+            if (!floatingEnabled || floatingDragging) return;
+            floatingAction.classList.remove('hidden');
+            if (!floatingPinned) {
+                const width = floatingAction.offsetWidth || 340;
+                const height = floatingAction.offsetHeight || 90;
+                const left = Math.min(Math.max((anchorX || window.innerWidth / 2) - width / 2, 8), Math.max(8, window.innerWidth - width - 8));
+                const top = Math.min(Math.max((anchorY || 140) - height - 12, 72), Math.max(72, window.innerHeight - height - 16));
+                floatingAction.style.transform = 'none';
+                floatingAction.style.left = `${left}px`;
+                floatingAction.style.top = `${top}px`;
+            }
+        }
+
+        // Pantau perubahan seleksi teks di editor
+        function handleSelectionChange() {
+            if (floatingDragging) return;
+            const start = editor.selectionStart || 0;
+            const end = editor.selectionEnd || 0;
+            if (end > start) {
+                const selected = editor.value.substring(start, end);
+                lastSelection = { start, end, text: selected };
+                const words = selected.trim() ? selected.trim().split(/\s+/).length : 0;
+                selectionInfo.textContent = `Disorot: ${words} kata (${selected.length} karakter)`;
+                if (!floatingEnabled) {
+                    floatingAction.classList.add('hidden');
+                    return;
+                }
+                const rect = editor.getBoundingClientRect();
+                showFloatingButton(rect.left + rect.width / 2, rect.top + 80);
+            } else {
+                selectionInfo.textContent = 'Tidak ada teks yang disorot';
+                if (!floatingPinned || !floatingEnabled) {
+                    hideFloatingButton();
+                }
+            }
+        }
+
+        if (toggleFloatingBtn) {
+            syncFloatingToggleUI();
+            toggleFloatingBtn.addEventListener('click', () => {
+                floatingEnabled = !floatingEnabled;
+                localStorage.setItem('tashkeel_floating_enabled', String(floatingEnabled));
+                syncFloatingToggleUI();
+                if (!floatingEnabled) {
+                    hideFloatingButton();
+                    showToast('Kotak mengambang dinonaktifkan.', 'info');
+                } else {
+                    showToast('Kotak mengambang diaktifkan.', 'success');
+                    if (editor.selectionEnd > editor.selectionStart) {
+                        handleSelectionChange();
+                    } else if (lastSelection.text && lastSelection.end > lastSelection.start) {
+                        const rect = editor.getBoundingClientRect();
+                        showFloatingButton(rect.left + rect.width / 2, rect.top + 90);
+                    }
+                }
+            });
+        }
+
+        editor.addEventListener('input', () => {
+            updateStats();
+            handleSelectionChange();
+        });
+        editor.addEventListener('mouseup', handleSelectionChange);
+        editor.addEventListener('keyup', handleSelectionChange);
+        editor.addEventListener('touchend', () => setTimeout(handleSelectionChange, 40));
+
+        // Fitur geser (drag & drop) dan ubah ukuran (resize) kotak mengambang (mouse, pointer & layar sentuh HP)
+        (function enableFloatingDrag() {
+            let isDragging = false;
+            let isResizing = false;
+            let activePointerId = null;
+            let offsetX = 0;
+            let offsetY = 0;
+            let resizeStartX = 0;
+            let resizeStartY = 0;
+            let startWidth = 340;
+            let startHeight = 140;
+            let savedNormalSize = null;
+
+            function shouldIgnoreDrag(target) {
+                if (!target) return false;
+                if (target.closest('button')) return true;
+                if (target.closest('#floatingResizeHandle')) return true;
+                // Izinkan seleksi teks di hasil terjemahan tanpa memicu drag saat teks dipilih
+                if (target.closest('#floatingTranslateResult') && window.getSelection && window.getSelection().toString().length > 0) {
+                    return true;
+                }
+                return false;
+            }
+
+            function clampPosition(left, top, width, height) {
+                const maxX = window.innerWidth - width - 8;
+                const maxY = window.innerHeight - height - 8;
+                return {
+                    left: Math.min(Math.max(left, 8), Math.max(8, maxX)),
+                    top: Math.min(Math.max(top, 8), Math.max(8, maxY))
+                };
+            }
+
+            function startDrag(clientX, clientY, pointerId = null) {
+                isDragging = true;
+                isResizing = false;
+                floatingDragging = true;
+                floatingPinned = true;
+                activePointerId = pointerId;
+                floatingAction.classList.remove('animate-pop-in');
+                const rect = floatingAction.getBoundingClientRect();
+                offsetX = clientX - rect.left;
+                offsetY = clientY - rect.top;
+                floatingAction.style.transform = 'none';
+                floatingAction.style.left = `${rect.left}px`;
+                floatingAction.style.top = `${rect.top}px`;
+            }
+
+            function startResize(clientX, clientY, pointerId = null) {
+                isResizing = true;
+                isDragging = false;
+                floatingDragging = true;
+                floatingPinned = true;
+                activePointerId = pointerId;
+                floatingAction.classList.remove('animate-pop-in');
+                floatingAction.classList.remove('is-compact');
+                resizeStartX = clientX;
+                resizeStartY = clientY;
+                const rect = floatingDragSurface.getBoundingClientRect();
+                startWidth = rect.width;
+                startHeight = rect.height;
+            }
+
+            function moveInteraction(clientX, clientY) {
+                if (isDragging) {
+                    const width = floatingAction.offsetWidth || 280;
+                    const height = floatingAction.offsetHeight || 60;
+                    const clamped = clampPosition(clientX - offsetX, clientY - offsetY, width, height);
+                    floatingAction.style.left = `${clamped.left}px`;
+                    floatingAction.style.top = `${clamped.top}px`;
+                } else if (isResizing) {
+                    const maxAllowedWidth = Math.max(240, window.innerWidth - 16);
+                    const maxAllowedHeight = Math.max(96, window.innerHeight * 0.82);
+                    const nextWidth = Math.min(Math.max(startWidth + (clientX - resizeStartX), 240), maxAllowedWidth);
+                    const nextHeight = Math.min(Math.max(startHeight + (clientY - resizeStartY), 96), maxAllowedHeight);
+                    floatingDragSurface.style.width = `${nextWidth}px`;
+                    floatingDragSurface.style.height = `${nextHeight}px`;
+                    floatingDragSurface.style.maxHeight = `${maxAllowedHeight}px`;
+
+                    const rect = floatingAction.getBoundingClientRect();
+                    const clamped = clampPosition(rect.left, rect.top, nextWidth, nextHeight);
+                    floatingAction.style.left = `${clamped.left}px`;
+                    floatingAction.style.top = `${clamped.top}px`;
+                }
+            }
+
+            function endInteraction() {
+                if (!isDragging && !isResizing) return;
+                isDragging = false;
+                isResizing = false;
+                activePointerId = null;
+                setTimeout(() => {
+                    floatingDragging = false;
+                }, 60);
+                if (lastSelection.text && lastSelection.end > lastSelection.start) {
+                    const prevScrollTop = editor.scrollTop;
+                    editor.focus({ preventScroll: true });
+                    editor.setSelectionRange(lastSelection.start, lastSelection.end);
+                    editor.scrollTop = prevScrollTop;
+                }
+            }
+
+            // Tombol toggle perkecil / perbesar kotak mengambang
+            if (floatingResizeToggleBtn) {
+                floatingResizeToggleBtn.addEventListener('mousedown', (e) => e.preventDefault());
+                floatingResizeToggleBtn.addEventListener('click', () => {
+                    const isCompact = floatingAction.classList.toggle('is-compact');
+                    if (isCompact) {
+                        const rect = floatingDragSurface.getBoundingClientRect();
+                        savedNormalSize = { width: rect.width, height: rect.height };
+                        floatingDragSurface.style.width = '240px';
+                        floatingDragSurface.style.height = 'auto';
+                        floatingResizeToggleBtn.innerHTML = '<i data-lucide="minimize-2" class="w-3.5 h-3.5"></i>';
+                        floatingResizeToggleBtn.title = 'Perbesar kotak';
+                    } else {
+                        if (savedNormalSize) {
+                            floatingDragSurface.style.width = `${savedNormalSize.width}px`;
+                            floatingDragSurface.style.height = `${savedNormalSize.height}px`;
+                        } else {
+                            floatingDragSurface.style.width = '420px';
+                            floatingDragSurface.style.height = '260px';
+                        }
+                        floatingResizeToggleBtn.innerHTML = '<i data-lucide="maximize-2" class="w-3.5 h-3.5"></i>';
+                        floatingResizeToggleBtn.title = 'Perkecil kotak';
+                    }
+                    lucide.createIcons();
+                });
+            }
+
+            if (window.PointerEvent) {
+                floatingDragSurface.addEventListener('pointerdown', (e) => {
+                    if (e.target.closest('#floatingResizeHandle')) {
+                        if (e.pointerType === 'mouse' && e.button !== 0) return;
+                        e.preventDefault();
+                        e.stopPropagation();
+                        try { floatingResizeHandle.setPointerCapture(e.pointerId); } catch (_) {}
+                        startResize(e.clientX, e.clientY, e.pointerId);
+                        return;
+                    }
+                    if (shouldIgnoreDrag(e.target)) return;
+                    if (e.pointerType === 'mouse' && e.button !== 0) return;
+                    e.preventDefault();
+                    e.stopPropagation();
+                    try { floatingDragSurface.setPointerCapture(e.pointerId); } catch (_) {}
+                    startDrag(e.clientX, e.clientY, e.pointerId);
+                });
+                floatingDragSurface.addEventListener('pointermove', (e) => {
+                    if ((!isDragging && !isResizing) || (activePointerId !== null && e.pointerId !== activePointerId)) return;
+                    e.preventDefault();
+                    moveInteraction(e.clientX, e.clientY);
+                });
+                const finishPointerInteraction = (e) => {
+                    if ((!isDragging && !isResizing) || (activePointerId !== null && e.pointerId !== activePointerId)) return;
+                    try { floatingDragSurface.releasePointerCapture(e.pointerId); } catch (_) {}
+                    try { floatingResizeHandle.releasePointerCapture(e.pointerId); } catch (_) {}
+                    endInteraction();
+                };
+                floatingDragSurface.addEventListener('pointerup', finishPointerInteraction);
+                floatingDragSurface.addEventListener('pointercancel', finishPointerInteraction);
+                window.addEventListener('pointerup', finishPointerInteraction);
+                window.addEventListener('pointercancel', finishPointerInteraction);
+            } else {
+                floatingResizeHandle.addEventListener('mousedown', (e) => {
+                    e.preventDefault();
+                    e.stopPropagation();
+                    startResize(e.clientX, e.clientY);
+                });
+                floatingDragSurface.addEventListener('mousedown', (e) => {
+                    if (shouldIgnoreDrag(e.target)) return;
+                    e.preventDefault();
+                    startDrag(e.clientX, e.clientY);
+                });
+                document.addEventListener('mousemove', (e) => moveInteraction(e.clientX, e.clientY));
+                document.addEventListener('mouseup', endInteraction);
+
+                floatingResizeHandle.addEventListener('touchstart', (e) => {
+                    if (e.touches.length === 1) {
+                        e.preventDefault();
+                        e.stopPropagation();
+                        startResize(e.touches[0].clientX, e.touches[0].clientY);
+                    }
+                }, { passive: false });
+                floatingDragSurface.addEventListener('touchstart', (e) => {
+                    if (shouldIgnoreDrag(e.target)) return;
+                    if (e.touches.length === 1) {
+                        e.preventDefault();
+                        startDrag(e.touches[0].clientX, e.touches[0].clientY);
+                    }
+                }, { passive: false });
+                document.addEventListener('touchmove', (e) => {
+                    if ((isDragging || isResizing) && e.touches.length === 1) {
+                        e.preventDefault();
+                        moveInteraction(e.touches[0].clientX, e.touches[0].clientY);
+                    }
+                }, { passive: false });
+                document.addEventListener('touchend', endInteraction);
+                document.addEventListener('touchcancel', endInteraction);
+            }
+            window.addEventListener('blur', endInteraction);
+
+            // Tombol tutup (X) pada kotak mengambang
+            floatingCloseBtn.addEventListener('mousedown', (e) => e.preventDefault());
+            floatingCloseBtn.addEventListener('click', () => hideFloatingButton());
+        })();
+        // Inisialisasi statistik awal & tema gelap/terang
+        updateStats();
+        if (themeToggle) {
+            themeToggle.addEventListener('click', () => {
+                const htmlEl = document.documentElement;
+                const isDark = htmlEl.classList.toggle('dark');
+                localStorage.setItem('tashkeel_theme', isDark ? 'dark' : 'light');
+            });
+        }
+        if (localStorage.getItem('tashkeel_theme') === 'dark') {
+            document.documentElement.classList.add('dark');
+        }
+        testApiKeyBtn.addEventListener('click', async () => {
+            const providerToTest = providerSelect.value;
+            const keyToTest = apiKeyInput.value.replace(/[^\x21-\x7E]/g, '').trim();
+            apiKeyInput.value = keyToTest;
+            const modelToTest = modelSelect.value;
+
+            apiTestResult.classList.remove('hidden', 'bg-emerald-50', 'text-emerald-700', 'border-emerald-200', 'bg-rose-50', 'text-rose-700', 'border-rose-200', 'dark:bg-emerald-900/20', 'dark:text-emerald-300', 'dark:border-emerald-800', 'dark:bg-rose-900/20', 'dark:text-rose-300', 'dark:border-rose-800');
+            
+            if (!keyToTest) {
+                apiTestResult.className = 'mt-3 p-3 rounded-xl text-xs font-medium border bg-rose-50 text-rose-700 border-rose-200 dark:bg-rose-900/20 dark:text-rose-300 dark:border-rose-800';
+                apiTestResult.textContent = 'Error: Kolom API Key masih kosong.';
+                return;
+            }
+            if (providerToTest === 'openai' && !keyToTest.startsWith('sk-')) {
+                apiTestResult.className = 'mt-3 p-3 rounded-xl text-xs font-medium border bg-rose-50 text-rose-700 border-rose-200 dark:bg-rose-900/20 dark:text-rose-300 dark:border-rose-800';
+                apiTestResult.textContent = 'Error: Format API Key OpenAI tidak valid (harus diawali "sk-").';
+                return;
+            }
+
+            apiTestResult.className = 'mt-3 p-3 rounded-xl text-xs font-medium border bg-slate-100 text-slate-700 border-slate-200 dark:bg-slate-700 dark:text-slate-200 dark:border-slate-600';
+            apiTestResult.textContent = `Sedang menguji koneksi ke ${providerToTest === 'gemini' ? 'Google Gemini' : 'OpenAI'}...`;
+            testApiKeyBtn.disabled = true;
+
+            try {
+                if (providerToTest === 'gemini') {
+                    const url = `https://generativelanguage.googleapis.com/v1beta/models/${modelToTest}:generateContent?key=${encodeURIComponent(keyToTest)}`;
+                    const res = await fetch(url, {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify({
+                            contents: [{ parts: [{ text: 'Hi' }] }]
+                        })
+                    });
+                    const data = await res.json().catch(() => ({}));
+                    if (!res.ok) {
+                        throw new Error(data.error?.message || `HTTP Status ${res.status}`);
+                    }
+                    apiTestResult.className = 'mt-3 p-3 rounded-xl text-xs font-medium border bg-emerald-50 text-emerald-700 border-emerald-200 dark:bg-emerald-900/20 dark:text-emerald-300 dark:border-emerald-800';
+                    apiTestResult.textContent = `Berhasil! Koneksi ke Gemini (${modelToTest}) normal dan siap digunakan.`;
+                } else {
+                    const res = await fetch('https://api.openai.com/v1/chat/completions', {
+                        method: 'POST',
+                        headers: {
+                            'Content-Type': 'application/json',
+                            'Authorization': `Bearer ${keyToTest}`
+                        },
+                        body: JSON.stringify({
+                            model: modelToTest,
+                            max_tokens: 5,
+                            messages: [{ role: 'user', content: 'Hi' }]
+                        })
+                    });
+                    const data = await res.json().catch(() => ({}));
+                    if (!res.ok) {
+                        throw new Error(data.error?.message || `HTTP Status ${res.status}`);
+                    }
+                    apiTestResult.className = 'mt-3 p-3 rounded-xl text-xs font-medium border bg-emerald-50 text-emerald-700 border-emerald-200 dark:bg-emerald-900/20 dark:text-emerald-300 dark:border-emerald-800';
+                    apiTestResult.textContent = `Berhasil! Koneksi ke OpenAI (${modelToTest}) normal dan siap digunakan.`;
+                }
+            } catch (err) {
+                apiTestResult.className = 'mt-3 p-3 rounded-xl text-xs font-medium border bg-rose-50 text-rose-700 border-rose-200 dark:bg-rose-900/20 dark:text-rose-300 dark:border-rose-800';
+                apiTestResult.textContent = `Error: ${err.message}`;
+            } finally {
+                testApiKeyBtn.disabled = false;
+            }
+        });
+
+        // Fungsi universal memanggil AI (Google Gemini atau OpenAI) dengan timeout & batal
+        async function callAI(systemPrompt, userPrompt, temperature = 0.2, enableSearch = false) {
+            const cleanKey = (apiKey || '').replace(/[^\x21-\x7E]/g, '').trim();
+            if (!cleanKey) {
+                openSettings();
+                throw new Error('API Key belum diisi. Silakan masukkan API Key di menu Pengaturan.');
+            }
+
+            if (activeAbortController) {
+                activeAbortController.abort();
+            }
+            activeAbortController = new AbortController();
+            const timeoutId = setTimeout(() => {
+                if (activeAbortController) activeAbortController.abort('timeout');
+            }, 60000); // Batas waktu 60 detik
+
+            try {
+                if (selectedProvider === 'gemini') {
+                    const url = `https://generativelanguage.googleapis.com/v1beta/models/${selectedModel}:generateContent?key=${encodeURIComponent(cleanKey)}`;
+                    const payload = {
+                        systemInstruction: { parts: [{ text: systemPrompt }] },
+                        contents: [{ parts: [{ text: userPrompt }] }],
+                        generationConfig: { temperature }
+                    };
+                    // Aktifkan Google Search Grounding agar Gemini bisa mencari link asli shamela.ws/book/...
+                    if (enableSearch) {
+                        payload.tools = [{ google_search: {} }];
+                    }
+                    const requestBody = JSON.stringify(payload);
+
+                    let response = await fetch(url, {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        signal: activeAbortController.signal,
+                        body: requestBody
+                    });
+
+                    // Jika server Gemini sedang padat (503 / 429), otomatis coba ulang 1x setelah 2 detik
+                    if (response.status === 503 || response.status === 429) {
+                        if (enableSearch) {
+                            // Jika Google Search Grounding melebihi kuota Free Tier, otomatis fallback tanpa google_search
+                            delete payload.tools;
+                            response = await fetch(url, {
+                                method: 'POST',
+                                headers: { 'Content-Type': 'application/json' },
+                                signal: activeAbortController.signal,
+                                body: JSON.stringify(payload)
+                            });
+                        } else {
+                            await new Promise(r => setTimeout(r, 2000));
+                            response = await fetch(url, {
+                                method: 'POST',
+                                headers: { 'Content-Type': 'application/json' },
+                                signal: activeAbortController.signal,
+                                body: requestBody
+                            });
+                        }
+                    }
+
+                    if (!response.ok) {
+                        const errData = await response.json().catch(() => ({}));
+                        throw new Error(errData.error?.message || `Gagal menghubungi Gemini (Status: ${response.status})`);
+                    }
+
+                    const data = await response.json();
+                    const text = data.candidates?.[0]?.content?.parts?.[0]?.text;
+                    if (!text) throw new Error('Respon dari Gemini kosong.');
+
+                    // Kumpulkan link asli dari groundingMetadata (khususnya shamela.ws/book/...) jika ada
+                    let verifiedLinksText = '';
+                    const chunks = data.candidates?.[0]?.groundingMetadata?.groundingChunks || [];
+                    const shamelaLinks = chunks
+                        .map(c => c.web)
+                        .filter(w => w && w.uri && w.uri.includes('shamela.ws/book/'));
+                    if (shamelaLinks.length > 0) {
+                        const unique = [];
+                        const seen = new Set();
+                        for (const w of shamelaLinks) {
+                            if (!seen.has(w.uri)) {
+                                seen.add(w.uri);
+                                unique.push(`- ${w.title || 'Halaman Kitab Syamilah'}: ${w.uri}`);
+                            }
+                        }
+                        verifiedLinksText = `\n\n---\n### Link Langsung Halaman Kitab (Terverifikasi):\n${unique.join('\n')}`;
+                    }
+
+                    return (text.trim() + verifiedLinksText);
+                } else {
+                    if (!cleanKey.startsWith('sk-')) {
+                        openSettings();
+                        throw new Error('Format API Key OpenAI tidak valid (harus diawali sk-).');
+                    }
+                    const response = await fetch('https://api.openai.com/v1/chat/completions', {
+                        method: 'POST',
+                        headers: {
+                            'Content-Type': 'application/json',
+                            'Authorization': `Bearer ${cleanKey}`
+                        },
+                        signal: activeAbortController.signal,
+                        body: JSON.stringify({
+                            model: selectedModel,
+                            temperature,
+                            messages: [
+                                { role: 'system', content: systemPrompt },
+                                { role: 'user', content: userPrompt }
+                            ]
+                        })
+                    });
+
+                    if (!response.ok) {
+                        const errData = await response.json().catch(() => ({}));
+                        throw new Error(errData.error?.message || `Gagal menghubungi OpenAI (Status: ${response.status})`);
+                    }
+
+                    const data = await response.json();
+                    return data.choices[0].message.content.trim();
+                }
+            } catch (err) {
+                if (err.name === 'AbortError' || err === 'timeout') {
+                    throw new Error('Proses dibatalkan atau waktu tunggu habis (60 detik). Coba gunakan teks yang lebih pendek.');
+                }
+                throw err;
+            } finally {
+                clearTimeout(timeoutId);
+                activeAbortController = null;
+            }
+        }
+
+        // Tombol batalkan proses loading
+        cancelRequestBtn.addEventListener('click', () => {
+            if (activeAbortController) {
+                activeAbortController.abort();
+            }
+            loadingOverlay.classList.add('hidden');
+            showToast('Proses dibatalkan.', 'info');
+        });
+
+        // Fungsi memberi harakat
+        async function fetchTashkeelFromChatGPT(arabicText) {
+            return callAI(
+                'Anda adalah pakar bahasa Arab (Nahwu dan Sharaf). Tugas Anda adalah memberikan harakat (tashkeel) yang lengkap dan akurat pada teks Arab yang diberikan. Kembalikan HANYA teks Arab yang sudah diberi harakat tanpa penjelasan, tanpa tanda kutip tambahan, dan tanpa teks lain.',
+                arabicText,
+                0.1
+            );
+        }
+
+        // Konfigurasi 9 Fitur Analisis Lengkap
+        const ANALYSIS_MODES = {
+            irab: {
+                title: "2. Analisis I'rab",
+                prompt: "Anda adalah pakar Nahwu. Lakukan analisis I'rab secara rinci untuk setiap kata dalam teks Arab berikut (sebutkan jenis kata, kondisi i'rab rafa'/nashab/jarr/jazm, tanda i'rab, dan alasan/amilnya). Sertakan teks Arab berharakat lengkap terlebih dahulu. Gunakan bahasa Indonesia yang jelas dan terstruktur."
+            },
+            kedudukan: {
+                title: "3. Kedudukan Kata (Nahwu)",
+                prompt: "Anda adalah pakar Nahwu. Jelaskan kedudukan kata (tarkib) pada setiap kata/frasa dalam teks Arab berikut (seperti Mubtada, Khabar, Fi'il, Fa'il, Maf'ul bih, Mudhaf/Mudhaf ilaih, Na'at/Man'ut, Jar Majrur, Hal, Tamyiz, dll.). Gunakan format daftar yang rapi dalam bahasa Indonesia."
+            },
+            sharaf: {
+                title: "4. Wazan & Tashrif (Sharaf)",
+                prompt: "Anda adalah pakar Sharaf. Untuk setiap kata yang bisa ditashrif dalam teks Arab berikut, sebutkan: akar kata (madah/tsulatsi), wazan, bina' (shahih/mu'tal/dll.), shighah (fi'il madhi/mudhari'/mashdar/isim fa'il/isim maf'ul/dll.), dan tashrif istilahi singkatnya. Gunakan bahasa Indonesia yang jelas."
+            },
+            kitab_kuning: {
+                title: "5. Gaya Kitab Kuning (Makna Gandul & Pesantren)",
+                prompt: `Anda adalah kiai/pengajar kitab kuning pesantren salaf di Jawa. Berikan pemaknaan teks Arab berikut menggunakan **Bahasa Jawa Pegon Pesantren Salaf** dengan format JSON murni (tanpa teks lain di luar JSON, tanpa \`\`\`json):
+{
+  "words": [
+    { "arab": "الْعِلْمُ", "pegon": "اُتَاوِي عِلْمُ" },
+    { "arab": "نُورٌ", "pegon": "اِيكُو فَدَاڠْ" }
+  ],
+  "pegon_full": "اُتَاوِي عِلْمُ اِيكُو فَدَاڠْ، لَانْ اُتَاوِي بُودُوهْ اِيكُو فَتَڠْ.",
+  "latin_detail": "Makna Jawa Pesantren:\nUtawi ilmu iku padhang (cahya), lan utawi bodoh iku peteng.\n\nTerjemahan Bahasa Indonesia:\nIlmu itu adalah cahaya dan kebodohan itu adalah kegelapan."
+}
+ATURAN WAJIB (TIDAK BOLEH DILANGGAR):
+1. Field "pegon" dan "pegon_full" WAJIB 100% HURUF ARAB/PEGON MURNI. DILARANG KERAS mencampur huruf Latin (a-z/A-Z) di dalam "pegon" maupun "pegon_full"!
+2. Gunakan huruf Arab Pegon Jawa standar (contoh: ڠ untuk ng, چ untuk c, ڮ untuk g, ڤ untuk p, ڽ untuk ny, atau padanan Arab terdekat).
+3. Field "pegon" maksimal 1-2 kata Arab Pegon singkat agar tidak saling bertabrakan.
+4. Field "latin_detail" WAJIB 100% HURUF LATIN dalam Bahasa Jawa pesantren yang benar & baku, diikuti Terjemahan Bahasa Indonesia yang rapi.`
+            },
+            terjemah: {
+                title: "6. Terjemah Indonesia sesuai kaidah Nahwu Sharaf",
+                prompt: "Anda adalah penerjemah ahli bahasa Arab. Terjemahkan teks Arab berikut ke dalam bahasa Indonesia yang akurat, fasih, dan tetap setia pada kaidah Nahwu dan Sharaf. Sertakan pula teks Arab berharakat lengkap di bagian atas."
+            },
+            fikih_syafii: {
+                title: "7. Konteks Fikih Mazhab Syafi'i",
+                prompt: "Anda adalah pakar Fikih Mazhab Syafi'i. Analisis teks Arab berikut dari sudut pandang dan konteks Fikih Mazhab Syafi'i (hukum, syarat, rukun, atau faidah fikih yang terkait, serta pandangan ulama mu'tamad Syafi'iyah bila relevan). Jika teks bersifat umum/non-fikih, kaitkan dengan adab atau prinsip keilmuan dalam tradisi Syafi'iyah."
+            },
+            ibaroh: {
+                title: "9. Ibaroh (Maktabah Syamilah Khusus Mazhab Syafi'i)",
+                prompt: `Anda adalah peneliti turats Mazhab Syafi'i yang sangat ketat dan akurat. Tugas Anda:
+1. Cari dan tampilkan ibaroh (kutipan teks Arab) dari literatur klasik Mazhab Syafi'i di Maktabah Syamilah (seperti Fathul Qarib, Fathul Mu'in, Al-Majmu', Minhajut Thalibin, Tuhfatul Muhtaj, Nihayatul Muhtaj, I'anatut Thalibin, Kifayatul Akhyar, Hasyiyah Al-Bajuri, dll.) yang **benar-benar spesifik dan relevan langsung dengan teks Arab yang dianalisis** (jangan keluar konteks atau membahas bab lain).
+2. **WAJIB BERI HARAKAT LENGKAP (TASHKEEL PENUH)** pada seluruh teks kutipan ibaroh Arab yang Anda tulis, tanpa ada satu pun kalimat Arab yang gundul.
+3. **WAJIB tampilkan keterangan sumber rujukan lengkap** dengan format rapi:
+   - **Nama Kitab:** (sebutkan nama kitab lengkap)
+   - **Pengarang:** (sebutkan nama pengarang)
+   - **Juz & Nomor Halaman:** (sebutkan Juz/Jilid dan Nomor Halaman sesuai cetakan standar/penomoran Maktabah Syamilah)
+   - **Bab / Fashl:** (sebutkan nama bab atau fashl terkait)
+   - **Kutipan Ibaroh (Berharakat Lengkap):** (teks Arab berharakat penuh)
+   - **Terjemahan Indonesia:** (terjemahan singkat dan akurat)
+4. **DILARANG KERAS mengarang atau menebak URL angka \`https://shamela.ws/book/ID_KITAB/ID_HALAMAN\`** agar tidak error 404. Cukup tulis nama kitab, pengarang, dan kutipan ibarohnya dengan benar — aplikasi akan menyediakan tombol pencarian langsung ke halaman kitab aslinya.`
+            },
+            semua: {
+                title: "8. Semua Analisis Lengkap",
+                prompt: "Anda adalah pakar Nahwu, Sharaf, Kitab Kuning, dan Fikih Mazhab Syafi'i. Berikan analisis lengkap terhadap teks Arab berikut dengan struktur yang rapi mencakup:\n1. Teks Berharakat Lengkap (Tashkeel)\n2. Analisis I'rab\n3. Kedudukan Kata (Mubtada, Khabar, Fa'il, Maf'ul, dll.)\n4. Wazan & Tashrif (Sharaf)\n5. Gaya Kitab Kuning (Makna Gandul & Pesantren)\n6. Terjemah Indonesia sesuai kaidah Nahwu Sharaf\n7. Konteks Fikih Mazhab Syafi'i\n8. Ibaroh Maktabah Syamilah khusus Mazhab Syafi'i (sebutkan kitab & pengarang).\nGunakan bahasa Indonesia yang mudah dibaca."
+            }
+        };
+
+        // Fungsi memanggil API OpenAI ChatGPT untuk 9 Fitur Analisis
+        async function runAnalysis(mode) {
+            // Jika mode 1 (tashkeel instan), jalankan aksi beri harakat langsung di editor
+            if (mode === 'tashkeel') {
+                if (lastSelection.text.trim().length > 0 && editor.selectionStart !== editor.selectionEnd) {
+                    applyTashkeelBtn.click();
+                } else {
+                    tashkeelAllBtn.click();
+                }
+                return;
+            }
+
+            const config = ANALYSIS_MODES[mode];
+            if (!config) return;
+
+            // Prioritaskan teks yang disorot, jika kosong gunakan seluruh isi editor
+            const selectedText = editor.value.substring(editor.selectionStart, editor.selectionEnd).trim();
+            const targetText = selectedText || editor.value.trim();
+
+            if (!targetText) {
+                showToast('Masukkan atau sorot teks Arab terlebih dahulu.', 'info');
+                return;
+            }
+
+            if (!apiKey) {
+                openSettings();
+                showToast('Silakan masukkan OpenAI API Key Anda terlebih dahulu.', 'error');
+                return;
+            }
+
+            hideFloatingButton();
+            loadingText.textContent = `Memproses: ${config.title}...`;
+            loadingOverlay.classList.remove('hidden');
+
+            try {
+                const useSearchGrounding = (mode === 'ibaroh' && selectedProvider === 'gemini');
+                const resultText = await callAI(config.prompt, targetText, 0.3, useSearchGrounding);
+
+                analysisResultTitle.textContent = config.title;
+                gandulVisualContainer.innerHTML = '';
+                gandulVisualContainer.classList.add('hidden');
+                // Reset riwayat tanya jawab untuk hasil analisis yang baru
+                currentAnalysisContext = {
+                    title: config.title,
+                    arabicText: targetText,
+                    resultText: resultText,
+                    history: []
+                };
+                if (chatMessagesContainer) chatMessagesContainer.innerHTML = '';
+                if (followUpChatInput) followUpChatInput.value = '';
+
+                if (mode === 'kitab_kuning') {
+                    let parsed = null;
+                    try {
+                        // Ambil hanya blok di antara { pertama dan } terakhir
+                        const startIdx = resultText.indexOf('{');
+                        const endIdx = resultText.lastIndexOf('}');
+                        if (startIdx !== -1 && endIdx > startIdx) {
+                            const jsonSlice = resultText.slice(startIdx, endIdx + 1);
+                            parsed = JSON.parse(jsonSlice);
+                        }
+                    } catch (e) {
+                        // Fallback regex jika JSON dari AI terpotong di tengah jalan
+                        const wordMatches = [...resultText.matchAll(/"arab"\s*:\s*"([^"]*)"\s*,\s*"pegon"\s*:\s*"([^"]*)"/g)];
+                        if (wordMatches.length > 0) {
+                            parsed = {
+                                words: wordMatches.map(m => ({ arab: m[1], pegon: m[2] })),
+                                pegon_full: (resultText.match(/"pegon_full"\s*:\s*"([^"]*)"/) || [])[1] || '',
+                                latin_detail: (resultText.match(/"latin_detail"\s*:\s*"([^"]*)"/) || [])[1] || ''
+                            };
+                        }
+                    }
+
+                    if (parsed && Array.isArray(parsed.words) && parsed.words.length > 0) {
+                        // Bersihkan huruf Latin yang mungkin tidak sengaja tercampur di field pegon
+                        const cleanArabicOnly = (str) => (str || '').replace(/[a-zA-Z]/g, '').trim();
+
+                        const wordsHtml = parsed.words.map(item => `
+                            <span class="gandul-word-box">
+                                <span class="gandul-arab">${item.arab || ''}</span>
+                                <span class="gandul-pegon">${cleanArabicOnly(item.pegon)}</span>
+                            </span>
+                        `).join('');
+
+                        const pegonFullClean = cleanArabicOnly(parsed.pegon_full);
+
+                        gandulVisualContainer.innerHTML = `
+                            <div class="kitab-kuning-page rounded-xl p-5 sm:p-7 overflow-x-auto">
+                                <div dir="rtl" class="flex flex-wrap items-start justify-start gap-x-2 gap-y-4 pb-6 border-b-2 border-amber-800/60">
+                                    ${wordsHtml}
+                                </div>
+                                ${pegonFullClean ? `
+                                    <div dir="rtl" class="pt-4 text-right font-arabic text-xl leading-[2.2]">
+                                        ${pegonFullClean}
+                                    </div>
+                                ` : ''}
+                            </div>
+                        `;
+                        gandulVisualContainer.classList.remove('hidden');
+                        analysisResultContent.textContent = parsed.latin_detail || '';
+                    } else {
+                        // Jika JSON gagal di-parse, tampilkan hasil teks biasa secara aman
+                        analysisResultContent.textContent = resultText;
+                    }
+                } else {
+                    // Escape HTML agar aman, lalu ubah URL menjadi link yang bisa diklik (bersihkan tanda baca di ujung URL)
+                    const safeText = resultText
+                        .replace(/&/g, '&amp;')
+                        .replace(/</g, '&lt;')
+                        .replace(/>/g, '&gt;')
+                        .replace(/(https?:\/\/[^\s<>"'`)\]]+)/g, (rawUrl) => {
+                            const cleanUrl = rawUrl.replace(/[.,;:!?*`)\]]+$/, '');
+                            const trailing = rawUrl.slice(cleanUrl.length);
+                            return `<a href="${cleanUrl}" target="_blank" rel="noopener noreferrer" class="text-emerald-600 dark:text-emerald-400 underline font-medium hover:text-emerald-700">${cleanUrl}</a>${trailing}`;
+                        });
+                    analysisResultContent.innerHTML = safeText;
+
+                    // Tambahkan tombol pencarian langsung ke kutipan ibaroh di Maktabah Syamilah (shamela.ws) untuk fitur 9. Ibaroh
+                    if (mode === 'ibaroh') {
+                        // Hapus harakat agar pencarian di Maktabah Syamilah jauh lebih akurat
+                        const stripHarakat = (s) => s.replace(/[\u064B-\u065F\u0670]/g, '').trim();
+                        const cleanTarget = stripHarakat(targetText).slice(0, 90);
+                        // Ekstrak nama kitab jika AI menuliskannya dalam format "**Nama Kitab:** ..."
+                        const bookMatch = resultText.match(/Nama Kitab:\**\s*([^\n*]+)/i);
+                        const detectedBook = bookMatch ? bookMatch[1].replace(/[()]/g, '').trim() : '';
+
+                        // Kamus ID Kitab Syamilah asli & terverifikasi (Mazhab Syafi'i)
+                        const SHAMELA_BOOK_IDS = [
+                            { keywords: ['إعانة الطالبين', 'ianatut', 'ianah', 'i\'anatut'], id: '963', name: 'I\'anatut Thalibin' },
+                            { keywords: ['فتح المعين', 'fathul mu\'in', 'fathul muin'], id: '11369', name: 'Fathul Mu\'in' },
+                            { keywords: ['فتح القريب', 'fathul qarib', 'القول المختار'], id: '21609', name: 'Fathul Qarib' },
+                            { keywords: ['المجموع', 'al-majmu', 'majmu'], id: '2186', name: 'Al-Majmu\' Syarh al-Muhadzdzab' },
+                            { keywords: ['منهاج الطالبين', 'minhajut thalibin', 'minhaj'], id: '12096', name: 'Minhajut Thalibin' },
+                            { keywords: ['كفاية الأخيار', 'kifayatul akhyar', 'kifayah'], id: '21605', name: 'Kifayatul Akhyar' },
+                            { keywords: ['تحفة المحتاج', 'tuhfatul muhtaj', 'tuhfah'], id: '9059', name: 'Tuhfatul Muhtaj' },
+                            { keywords: ['نهاية المحتاج', 'nihayatul muhtaj', 'nihayah'], id: '3565', name: 'Nihayatul Muhtaj' },
+                            { keywords: ['مغني المحتاج', 'mughnil muhtaj', 'mughni'], id: '11444', name: 'Mughnil Muhtaj' },
+                            { keywords: ['حاشية الباجوري', 'bajuri', 'الباجوري'], id: '21614', name: 'Hasyiyah Al-Bajuri' }
+                        ];
+
+                        const searchTextLower = (detectedBook + ' ' + resultText.slice(0, 400)).toLowerCase();
+                        const matchedBook = SHAMELA_BOOK_IDS.find(b => b.keywords.some(k => searchTextLower.includes(k.toLowerCase())));
+
+                        const directBookUrl = matchedBook ? `https://shamela.ws/book/${matchedBook.id}` : '';
+                        const shamelaSearchUrl = `https://shamela.ws/search?q=${encodeURIComponent(cleanTarget)}`;
+                        const googleBookUrl = `https://www.google.com/search?q=${encodeURIComponent('site:shamela.ws/book/' + (matchedBook ? matchedBook.id + ' ' : ' ') + '"' + cleanTarget + '"')}`;
+
+                        gandulVisualContainer.innerHTML = `
+                            <div class="flex flex-col gap-2 p-3.5 rounded-xl bg-emerald-50 dark:bg-emerald-900/20 border border-emerald-200 dark:border-emerald-800/50">
+                                <span class="text-xs font-semibold text-emerald-900 dark:text-emerald-200">
+                                    Rujukan Maktabah Syamilah${matchedBook ? ` — ${matchedBook.name}` : (detectedBook ? ` (${detectedBook})` : '')}:
+                                </span>
+                                <div class="flex flex-wrap items-center gap-2">
+                                    ${directBookUrl ? `
+                                        <a href="${directBookUrl}" target="_blank" rel="noopener noreferrer" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold transition-colors">
+                                            <span>Buka Kitab Langsung (shamela.ws/book/${matchedBook.id})</span>
+                                        </a>
+                                    ` : ''}
+                                    <a href="${googleBookUrl}" target="_blank" rel="noopener noreferrer" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg ${directBookUrl ? 'bg-white dark:bg-slate-800 border border-emerald-300 dark:border-emerald-700 text-emerald-700 dark:text-emerald-300 hover:bg-emerald-100 dark:hover:bg-emerald-900/40' : 'bg-emerald-600 hover:bg-emerald-700 text-white'} text-xs font-semibold transition-colors">
+                                        <span>Cari Halaman Ibaroh Persis</span>
+                                    </a>
+                                    <a href="${shamelaSearchUrl}" target="_blank" rel="noopener noreferrer" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-white dark:bg-slate-800 border border-emerald-300 dark:border-emerald-700 text-emerald-700 dark:text-emerald-300 hover:bg-emerald-100 dark:hover:bg-emerald-900/40 text-xs font-semibold transition-colors">
+                                        <span>Cari di Dalam Syamilah</span>
+                                    </a>
+                                </div>
+                            </div>
+                        `;
+                        gandulVisualContainer.classList.remove('hidden');
+                    }
+                }
+
+                analysisResultPanel.classList.remove('hidden');
+                analysisResultPanel.scrollIntoView({ behavior: 'smooth', block: 'start' });
+                showToast(`${config.title} selesai!`, 'success');
+            } catch (error) {
+                showToast(error.message, 'error');
+            } finally {
+                loadingText.textContent = 'AI sedang memberikan harakat...';
+                loadingOverlay.classList.add('hidden');
+            }
+        }
+
+        // Pasang event listener untuk semua tombol analisis
+        analysisFeatureBtns.forEach((btn) => {
+            btn.addEventListener('click', () => {
+                const mode = btn.getAttribute('data-analysis-mode');
+                runAnalysis(mode);
+            });
+        });
+
+        // Fungsi bantu untuk menyorot Per Kata, Per Kalimat, atau Per Paragraf
+        function selectTextByMode(mode) {
+            const text = editor.value;
+            if (!text.trim()) {
+                showToast('Editor masih kosong. Silakan masukkan teks Arab terlebih dahulu.', 'info');
+                return;
+            }
+
+            const pos = editor.selectionStart || 0;
+            let start = pos;
+            let end = pos;
+
+            if (mode === 'word') {
+                const isSpace = (ch) => /\s|[.,،؛:!?؟()\[\]"'«»]/.test(ch);
+                while (start > 0 && !isSpace(text[start - 1])) start--;
+                while (end < text.length && !isSpace(text[end])) end++;
+                // Jika kursor tepat di spasi/tanda baca, geser ke kata terdekat
+                if (start === end && pos < text.length) {
+                    while (start < text.length && isSpace(text[start])) start++;
+                    end = start;
+                    while (end < text.length && !isSpace(text[end])) end++;
+                }
+            } else if (mode === 'sentence') {
+                const isSentenceEnd = (ch) => /[.!?؟،؛\n]/.test(ch);
+                while (start > 0 && !isSentenceEnd(text[start - 1])) start--;
+                while (end < text.length && !isSentenceEnd(text[end])) end++;
+                if (end < text.length && /[.!?؟،؛]/.test(text[end])) end++;
+                while (start < end && /\s/.test(text[start])) start++;
+            } else if (mode === 'paragraph') {
+                // Jika kursor tepat di baris kosong/spasi, geser ke karakter non-spasi terdekat
+                if (start < text.length && /\s/.test(text[start])) {
+                    let forward = start;
+                    while (forward < text.length && /\s/.test(text[forward])) forward++;
+                    if (forward < text.length) {
+                        start = end = forward;
+                    } else {
+                        let backward = start;
+                        while (backward > 0 && /\s/.test(text[backward - 1])) backward--;
+                        start = end = Math.max(0, backward - 1);
+                    }
+                }
+                while (start > 0 && text[start - 1] !== '\n') start--;
+                while (end < text.length && text[end] !== '\n') end++;
+                while (start < end && /\s/.test(text[start])) start++;
+                while (end > start && /\s/.test(text[end - 1])) end--;
+            }
+
+            if (end > start) {
+                editor.focus();
+                editor.setSelectionRange(start, end);
+                lastSelection = { start, end, text: text.substring(start, end) };
+                const wordLen = lastSelection.text.trim().split(/\s+/).length;
+                selectionInfo.textContent = `Disorot (${mode === 'word' ? 'Per Kata' : mode === 'sentence' ? 'Per Kalimat' : 'Per Paragraf'}): ${wordLen} kata (${lastSelection.text.length} karakter)`;
+                const rect = editor.getBoundingClientRect();
+                showFloatingButton(rect.left + rect.width / 2, rect.top + 90);
+                showToast(`Teks berhasil disorot ${mode === 'word' ? 'per kata' : mode === 'sentence' ? 'per kalimat' : 'per paragraf'}.`, 'success');
+            } else {
+                showToast('Letakkan kursor di dalam teks yang ingin disorot.', 'info');
+            }
+        }
+
+        // Pasang event listener untuk tombol Pilihan Edit Sorot (Per Kata, Per Kalimat, Per Paragraf)
+        selectModeBtns.forEach((btn) => {
+            btn.addEventListener('click', () => {
+                const mode = btn.getAttribute('data-select-mode');
+                selectTextByMode(mode);
+            });
+        });
+
+        // Tombol unduh PDF, salin & tutup hasil analisis
+        downloadPdfBtn.addEventListener('click', () => {
+            if (!analysisResultContent.textContent && !gandulVisualContainer.innerHTML) {
+                showToast('Belum ada hasil analisis untuk diunduh.', 'info');
+                return;
+            }
+            window.print();
+        });
+
+        copyAnalysisBtn.addEventListener('click', () => {
+            if (!analysisResultContent.textContent) return;
+            copyToClipboard(analysisResultContent.textContent, 'Hasil analisis berhasil disalin!');
+        });
+
+        closeAnalysisBtn.addEventListener('click', () => {
+            analysisResultPanel.classList.add('hidden');
+        });
+
+        // Fungsi bantu menambahkan gelembung chat tanya jawab lanjutan
+        function appendChatBubble(role, text) {
+            const bubble = document.createElement('div');
+            const isUser = role === 'user';
+            bubble.className = isUser
+                ? 'ml-auto max-w-[85%] rounded-2xl rounded-tr-sm bg-emerald-600 text-white px-4 py-2.5 text-sm leading-relaxed shadow-sm'
+                : 'mr-auto max-w-[92%] rounded-2xl rounded-tl-sm bg-slate-100 dark:bg-slate-700/80 text-slate-800 dark:text-slate-100 px-4 py-3 text-sm leading-relaxed whitespace-pre-wrap border border-slate-200 dark:border-slate-600';
+            if (isUser) {
+                bubble.textContent = text;
+            } else {
+                const safeText = text
+                    .replace(/&/g, '&amp;')
+                    .replace(/</g, '&lt;')
+                    .replace(/>/g, '&gt;')
+                    .replace(/(https?:\/\/[^\s<)]+)/g, '<a href="$1" target="_blank" rel="noopener noreferrer" class="text-emerald-600 dark:text-emerald-400 underline font-medium">$1</a>');
+                bubble.innerHTML = safeText;
+            }
+            chatMessagesContainer.appendChild(bubble);
+            chatMessagesContainer.scrollTop = chatMessagesContainer.scrollHeight;
+            return bubble;
+        }
+
+        // Tangani pengiriman pertanyaan lanjutan di Panel Hasil Analisis
+        followUpChatForm.addEventListener('submit', async (e) => {
+            e.preventDefault();
+            const question = followUpChatInput.value.trim();
+            if (!question) return;
+
+            if (!apiKey) {
+                openSettings();
+                showToast('Silakan masukkan API Key terlebih dahulu.', 'error');
+                return;
+            }
+
+            appendChatBubble('user', question);
+            followUpChatInput.value = '';
+            followUpSendBtn.disabled = true;
+            const thinkingBubble = appendChatBubble('assistant', 'AI sedang menjawab...');
+
+            try {
+                const historyText = currentAnalysisContext.history
+                    .map(h => `${h.role === 'user' ? 'Pengguna' : 'Asisten'}: ${h.text}`)
+                    .join('\n\n');
+
+                const systemPrompt = `Anda adalah pakar Nahwu, Sharaf, Kitab Kuning, dan Fikih Mazhab Syafi'i. Jawablah pertanyaan lanjutan pengguna secara jelas, akurat, mendalam, dan ramah dalam bahasa Indonesia berdasarkan teks Arab serta hasil analisis sebelumnya.
+
+ATURAN WAJIB SUMBER RUJUKAN TERPERCAYA:
+1. Jika pertanyaan berkaitan dengan hukum fikih, ibaroh, tafsir, hadits, atau kaidah kitab kuning, WAJIB sertakan rujukan dari sumber terpercaya (khususnya literatur klasik Mazhab Syafi'i di Maktabah Syamilah).
+2. Tulis nama kitab, pengarang, dan juz/halaman (bila diketahui sesuai cetakan/penomoran Syamilah).
+3. Jika mengutip teks/ibaroh Arab dari kitab rujukan, WAJIB beri harakat lengkap (tashkeel penuh).
+4. **DILARANG** memberikan link pencarian umum (\`shamela.ws/search?q=...\`). WAJIB gunakan link langsung kitab berformat \`https://shamela.ws/book/ID_KITAB\` sesuai daftar ID asli berikut:
+   - I'anatut Thalibin (إعانة الطالبين): https://shamela.ws/book/963
+   - Fathul Mu'in (فتح المعين): https://shamela.ws/book/11369
+   - Fathul Qarib (فتح القريب): https://shamela.ws/book/21609
+   - Al-Majmu' Syarh al-Muhadzdzab (المجموع): https://shamela.ws/book/2186
+   - Minhajut Thalibin (منهاج الطالبين): https://shamela.ws/book/12096
+   - Kifayatul Akhyar (كفاية الأخيار): https://shamela.ws/book/21605
+   - Tuhfatul Muhtaj (تحفة المحتاج): https://shamela.ws/book/9059
+   - Nihayatul Muhtaj (نهاية المحتاج): https://shamela.ws/book/3565
+   - Mughnil Muhtaj (مغني المحتاج): https://shamela.ws/book/11444
+   - Hasyiyah Al-Bajuri (حاشية الباجوري): https://shamela.ws/book/21614
+5. Jangan mengarang ID angka kitab di luar daftar di atas. Jika penomoran halaman bervariasi antar cetakan, berikan keterangan tersebut.`;
+                const userPrompt = `Konteks Analisis: ${currentAnalysisContext.title}\nTeks Arab:\n${currentAnalysisContext.arabicText}\n\nHasil Analisis Sebelumnya:\n${currentAnalysisContext.resultText}\n${historyText ? `\nRiwayat Diskusi:\n${historyText}\n` : ''}\nPertanyaan Lanjutan Pengguna:\n${question}`;
+
+                const answer = await callAI(systemPrompt, userPrompt, 0.3);
+                currentAnalysisContext.history.push({ role: 'user', text: question });
+                currentAnalysisContext.history.push({ role: 'assistant', text: answer });
+
+                const safeAnswer = answer
+                    .replace(/&/g, '&amp;')
+                    .replace(/</g, '&lt;')
+                    .replace(/>/g, '&gt;')
+                    .replace(/(https?:\/\/[^\s<>"'`)\]]+)/g, (rawUrl) => {
+                        const cleanUrl = rawUrl.replace(/[.,;:!?*`)\]]+$/, '');
+                        const trailing = rawUrl.slice(cleanUrl.length);
+                        return `<a href="${cleanUrl}" target="_blank" rel="noopener noreferrer" class="text-emerald-600 dark:text-emerald-400 underline font-medium">${cleanUrl}</a>${trailing}`;
+                    });
+                thinkingBubble.innerHTML = safeAnswer;
+                chatMessagesContainer.scrollTop = chatMessagesContainer.scrollHeight;
+            } catch (err) {
+                thinkingBubble.className = 'mr-auto max-w-[92%] rounded-2xl rounded-tl-sm bg-rose-50 dark:bg-rose-900/30 text-rose-700 dark:text-rose-300 px-4 py-2.5 text-sm border border-rose-200 dark:border-rose-800';
+                thinkingBubble.textContent = `Gagal menjawab: ${err.message}`;
+            } finally {
+                followUpSendBtn.disabled = false;
+                followUpChatInput.focus();
+            }
+        });
+
+        // Fungsi salin yang kompatibel di dalam iFrame / Preview
+        function copyToClipboard(text, successMsg) {
+            try {
+                const tempInput = document.createElement('textarea');
+                tempInput.value = text;
+                document.body.appendChild(tempInput);
+                tempInput.select();
+                document.execCommand('copy');
+                document.body.removeChild(tempInput);
+                showToast(successMsg, 'success');
+            } catch (err) {
+                showToast('Gagal menyalin teks.', 'error');
+            }
+        }
+
+        // Eksekusi beri harakat pada teks yang disorot
+        applyTashkeelBtn.addEventListener('click', async () => {
+            const { start, end, text } = lastSelection;
+            if (!text.trim()) return;
+
+            loadingOverlay.classList.remove('hidden');
+
+            try {
+                const vocalizedText = await fetchTashkeelFromChatGPT(text);
+                pushUndo(editor.value);
+
+                // Ganti bagian teks yang disorot dengan hasil berharakat
+                const before = editor.value.substring(0, start);
+                const after = editor.value.substring(end);
+                editor.value = before + vocalizedText + after;
+
+                // Perbarui lastSelection agar kotak mengambang tetap sinkron dengan teks baru
+                const newEnd = start + vocalizedText.length;
+                lastSelection = { start, end: newEnd, text: vocalizedText };
+
+                // Sorot kembali hasil yang baru diganti agar user mudah melihat perubahannya
+                editor.focus();
+                editor.setSelectionRange(start, newEnd);
+                updateStats();
+                showToast('Harakat berhasil ditambahkan!', 'success');
+            } catch (error) {
+                showToast(error.message, 'error');
+            } finally {
+                loadingOverlay.classList.add('hidden');
+            }
+        });
+
+        // Eksekusi terjemah mengambang untuk teks yang disorot
+        floatingTranslateBtn.addEventListener('mousedown', (e) => {
+            // Mencegah fokus berpindah dari textarea agar sorotan teks tidak hilang
+            e.preventDefault();
+        });
+        floatingTranslateBtn.addEventListener('click', async () => {
+            const { start, end, text } = lastSelection;
+            if (!text || !text.trim()) return;
+
+            if (!apiKey) {
+                openSettings();
+                showToast('Silakan masukkan API Key terlebih dahulu.', 'error');
+                return;
+            }
+
+            floatingTranslateResult.classList.remove('hidden');
+            floatingTranslateResult.textContent = 'Menerjemahkan...';
+            floatingTranslateBtn.disabled = true;
+
+            try {
+                const translated = await callAI(
+                    'Anda adalah penerjemah ahli bahasa Arab. Terjemahkan teks Arab berikut ke dalam bahasa Indonesia yang ringkas, akurat, dan alami. Kembalikan HANYA terjemahannya saja tanpa penjelasan tambahan.',
+                    text.trim(),
+                    0.2
+                );
+                floatingTranslateResult.textContent = translated;
+                // Pastikan sorotan teks di editor tetap aktif agar mudah dicocokkan
+                editor.focus();
+                editor.setSelectionRange(start, end);
+            } catch (err) {
+                floatingTranslateResult.textContent = `Gagal: ${err.message}`;
+            } finally {
+                floatingTranslateBtn.disabled = false;
+            }
+        });
+
+        // Eksekusi beri harakat pada SEMUA teks
+        tashkeelAllBtn.addEventListener('click', async () => {
+            const text = editor.value.trim();
+            if (!text) {
+                showToast('Editor masih kosong. Silakan masukkan teks Arab.', 'info');
+                return;
+            }
+
+            hideFloatingButton();
+            loadingOverlay.classList.remove('hidden');
+
+            try {
+                const vocalizedText = await fetchTashkeelFromChatGPT(text);
+                pushUndo(editor.value);
+                editor.value = vocalizedText;
+                updateStats();
+                showToast('Seluruh teks berhasil diberi harakat!', 'success');
+            } catch (error) {
+                showToast(error.message, 'error');
+            } finally {
+                loadingOverlay.classList.add('hidden');
+            }
+        });
+
+        // Tombol Undo
+        undoBtn.addEventListener('click', () => {
+            if (undoStack.length > 0) {
+                editor.value = undoStack.pop();
+                undoBtn.disabled = undoStack.length === 0;
+                updateStats();
+                showToast('Perubahan dibatalkan.', 'info');
+            }
+        });
+
+        // Tombol Salin
+        copyBtn.addEventListener('click', () => {
+            if (!editor.value) return;
+            copyToClipboard(editor.value, 'Teks berhasil disalin ke clipboard!');
+        });
+
+        // Tombol Hapus Semua
+        clearBtn.addEventListener('click', () => {
+            if (!editor.value) return;
+            pushUndo(editor.value);
+            editor.value = '';
+            updateStats();
+            hideFloatingButton();
+            showToast('Editor dibersihkan. Gunakan Undo untuk mengembalikan.', 'info');
+        });
+
+        // Muat Contoh Teks
+        loadSampleBtn.addEventListener('click', () => {
+            if (editor.value) pushUndo(editor.value);
+            editor.value = SAMPLE_TEXT;
+            updateStats();
+            showToast('Contoh teks Arab berhasil dimuat!', 'success');
+        });
+
+        // Pengaturan Ukuran Font
+        fontPlusBtn.addEventListener('click', () => {
+            if (currentFontSize < 56) {
+                currentFontSize += 4;
+                editor.style.fontSize = `${currentFontSize}px`;
+            }
+        });
+
+        fontMinusBtn.addEventListener('click', () => {
+            if (currentFontSize > 18) {
+                currentFontSize -= 4;
+                editor.style.fontSize = `${currentFontSize}px`;
+            }
+        });
+
+        // Fungsi ubah file (Gambar/Kamera/PDF) ke Base64
+        function fileToBase64(file) {
+            return new Promise((resolve, reject) => {
+                const reader = new FileReader();
+                reader.onload = () => {
+                    const result = reader.result;
+                    const base64 = result.split(',')[1];
+                    resolve(base64);
+                };
+                reader.onerror = () => reject(new Error('Gagal membaca file.'));
+                reader.readAsDataURL(file);
+            });
+        }
+
+        // Ekstrak teks Arab dari Gambar / Kamera / PDF menggunakan AI Vision
+        async function extractArabicFromFile(file) {
+            if (!file) return;
+            const cleanKey = (apiKey || '').replace(/[^\x21-\x7E]/g, '').trim();
+            if (!cleanKey) {
+                openSettings();
+                showToast('Silakan masukkan API Key terlebih dahulu.', 'error');
+                return;
+            }
+
+            const isPdf = file.type === 'application/pdf';
+            if (isPdf && selectedProvider !== 'gemini') {
+                showToast('Ekstrak file PDF saat ini didukung untuk provider Google Gemini. Silakan ganti provider ke Gemini di Pengaturan.', 'info');
+                return;
+            }
+
+            loadingText.textContent = isPdf
+                ? 'AI sedang membaca teks Arab dari PDF...'
+                : 'AI sedang membaca teks Arab dari gambar...';
+            loadingOverlay.classList.remove('hidden');
+
+            try {
+                const base64Data = await fileToBase64(file);
+                const mimeType = file.type || (isPdf ? 'application/pdf' : 'image/jpeg');
+                const extractPrompt = 'Ekstrak seluruh teks bahasa Arab yang terlihat pada file/gambar ini secara akurat dan berurutan. Kembalikan HANYA teks Arabnya saja tanpa tambahan penjelasan, tanpa terjemahan, dan tanpa teks lain.';
+                let extractedText = '';
+
+                if (selectedProvider === 'gemini') {
+                    const url = `https://generativelanguage.googleapis.com/v1beta/models/${selectedModel}:generateContent?key=${encodeURIComponent(cleanKey)}`;
+                    const res = await fetch(url, {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify({
+                            contents: [{
+                                parts: [
+                                    { text: extractPrompt },
+                                    { inlineData: { mimeType, data: base64Data } }
+                                ]
+                            }],
+                            generationConfig: { temperature: 0.1 }
+                        })
+                    });
+                    const data = await res.json().catch(() => ({}));
+                    if (!res.ok) throw new Error(data.error?.message || `HTTP ${res.status}`);
+                    extractedText = data.candidates?.[0]?.content?.parts?.[0]?.text?.trim() || '';
+                } else {
+                    const res = await fetch('https://api.openai.com/v1/chat/completions', {
+                        method: 'POST',
+                        headers: {
+                            'Content-Type': 'application/json',
+                            'Authorization': `Bearer ${cleanKey}`
+                        },
+                        body: JSON.stringify({
+                            model: selectedModel,
+                            temperature: 0.1,
+                            messages: [{
+                                role: 'user',
+                                content: [
+                                    { type: 'text', text: extractPrompt },
+                                    { type: 'image_url', image_url: { url: `data:${mimeType};base64,${base64Data}` } }
+                                ]
+                            }]
+                        })
+                    });
+                    const data = await res.json().catch(() => ({}));
+                    if (!res.ok) throw new Error(data.error?.message || `HTTP ${res.status}`);
+                    extractedText = data.choices?.[0]?.message?.content?.trim() || '';
+                }
+
+                if (!extractedText) {
+                    throw new Error('Tidak ditemukan teks Arab yang bisa dibaca dari file tersebut.');
+                }
+
+                pushUndo(editor.value);
+                editor.value = extractedText;
+                updateStats();
+                showToast('Teks Arab berhasil diekstrak! Siap ditashkeel atau dianalisis.', 'success');
+            } catch (err) {
+                showToast(`Gagal membaca file: ${err.message}`, 'error');
+            } finally {
+                loadingText.textContent = 'AI sedang memproses...';
+                loadingOverlay.classList.add('hidden');
+            }
+        }
+
+        // Hubungkan tombol Kamera, Gambar, dan PDF ke input file
+        scanCameraBtn.addEventListener('click', () => cameraFileInput.click());
+        uploadImageBtn.addEventListener('click', () => imageFileInput.click());
+        uploadPdfBtn.addEventListener('click', () => pdfFileInput.click());
+
+        cameraFileInput.addEventListener('change', (e) => {
+            if (e.target.files?.[0]) extractArabicFromFile(e.target.files[0]);
+            e.target.value = '';
+        });
+        imageFileInput.addEventListener('change', (e) => {
+            if (e.target.files?.[0]) extractArabicFromFile(e.target.files[0]);
+            e.target.value = '';
+        });
+        pdfFileInput.addEventListener('change', (e) => {
+            if (e.target.files?.[0]) extractArabicFromFile(e.target.files[0]);
+            e.target.value = '';
+        });
+    </script>
+</body>
+</html>
